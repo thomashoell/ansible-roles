@@ -23,6 +23,9 @@ schedules) is a role variable: inventories, playbooks and secrets stay in the co
 Every role documents its variables in `defaults/main.yml` and validates them when it starts
 (`meta/argument_specs.yml`). Environment values and secrets have no default (`required: true`).
 
+License: MIT ([`LICENSE.md`](LICENSE.md)), except two third-party collector scripts of `kvm_host` (LGPL 3.0 and
+Apache 2.0, see [`roles/kvm_host/files/textfile/NOTICE.md`](roles/kvm_host/files/textfile/NOTICE.md)).
+
 ## Using the collection
 
 The collection is installed from git, pinned by its tag, together with its dependencies `ansible.posix` and

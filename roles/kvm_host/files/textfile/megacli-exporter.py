@@ -1,4 +1,7 @@
 #!/usr/bin/python2
+# From megacli2prom by bojleros (https://github.com/bojleros/megacli2prom, megacli.py at commit a2a994d),
+# licensed under the GNU LGPL 3.0 (LICENSES/LGPL-3.0.txt with LICENSES/GPL-3.0.txt) – not under this repository's
+# MIT license. Modified for this role: shebang python2, trailing whitespace removed, print() call in a comment.
 
 import subprocess
 import re

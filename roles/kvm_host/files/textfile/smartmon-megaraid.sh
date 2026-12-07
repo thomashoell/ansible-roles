@@ -1,4 +1,8 @@
 #!/bin/bash
+# Based on an older smartmon.sh of prometheus-community/node-exporter-textfile-collector-scripts
+# (https://github.com/prometheus-community/node-exporter-textfile-collector-scripts), licensed under the Apache
+# License 2.0 (LICENSES/Apache-2.0.txt) – not under this repository's MIT license. Modified for this role (disks
+# behind a MegaRAID controller, SMART ids of the LBA/defect counters).
 # Script informed by the collectd monitoring script for smartmontools (using smartctl)
 # by Samuel B. <samuel_._behan_(at)_dob_._sk> (c) 2012
 # source at: http://devel.dob.sk/collectd-scripts/
