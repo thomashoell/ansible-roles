@@ -56,7 +56,8 @@ kvm_host_selinux_state: enforcing
 # Users / SSH: root and the ansible user (sudo NOPASSWD) accept these keys (not exclusive)
 kvm_host_root_authorized_keys: []
 kvm_host_ansible_authorized_keys: []
-# RAID/SMART health and per-VM stats as node_exporter textfile collector files (files/textfile/).
+# RAID/SMART health and per-VM stats as node_exporter textfile collector files (files/textfile/; megacli-exporter.py
+# needs python3 and MegaCli in /opt/MegaRAID/MegaCli/MegaCli64, MEGACLI in the environment overrides the path).
 # schedule: cron time fields (default every minute). The MegaRAID queries (megacli, SMART through the controller)
 # stall the controller's I/O for a few seconds – latency-sensitive guests (etcd) notice it. They run every 15 min,
 # staggered so they never hit the controller at the same time.

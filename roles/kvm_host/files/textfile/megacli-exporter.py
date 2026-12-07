@@ -1,312 +1,249 @@
-#!/usr/bin/python2
-# From megacli2prom by bojleros (https://github.com/bojleros/megacli2prom, megacli.py at commit a2a994d),
-# licensed under the GNU LGPL 3.0 (LICENSES/LGPL-3.0.txt with LICENSES/GPL-3.0.txt) – not under this repository's
-# MIT license. Modified for this role: shebang python2, trailing whitespace removed, print() call in a comment.
+#!/usr/bin/python3
+"""MegaRAID controller and physical drive state as Prometheus textfile metrics, read with MegaCli.
 
-import subprocess
+Part of the role kvm_host (thomashoell/ansible-roles, MIT). Runs MegaCli twice (-AdpAllInfo, -PdList), prints the
+metrics on stdout; the cron entry writes them to <textfile dir>/megacli.prom via a temporary file, so a failed run
+(non-zero exit) leaves the previous file in place.
+
+The metric names, labels and values match the collector this script replaced (megacli2prom), so existing series
+continue: megacli_controller, megacli_controller_temperature_celsius, megacli_memory_size_bytes, megacli_drives,
+megacli_memory_errors, megacli_pd_info, megacli_pd_temperature, megacli_pd_errors, megacli_pd_speed_bits.
+Sizes and speeds use binary multipliers (1 GB = 1 Gb = 1024^3), like before.
+
+Testing without a controller: --adapter-info FILE --pd-list FILE read saved MegaCli output instead.
+"""
+
+import argparse
+import os
 import re
-import json
+import subprocess
+import sys
 
-def yesno(state):
-  states = {
-    "No": 0
-    }
-  return states.get(state, 1)
+MEGACLI = os.environ.get("MEGACLI", "/opt/MegaRAID/MegaCli/MegaCli64")
 
-def state2int(state):
-  #put remaining states here
-  states = {
-    "Online, Spun Up": 255
-    }
+HELP = {
+    "megacli_controller": "Controller information (value 1, the information is in the labels)",
+    "megacli_controller_temperature_celsius": "ROC temperature",
+    "megacli_memory_size_bytes": "Controller memory",
+    "megacli_drives": "Number of virtual and physical drives by state",
+    "megacli_memory_errors": "Controller memory errors",
+    "megacli_pd_info": "Physical drive details (type label: what the value is)",
+    "megacli_pd_temperature": "Physical drive temperature (type celsius or fahrenheit, the latter as type barbarians)",
+    "megacli_pd_errors": "Physical drive error counters",
+    "megacli_pd_speed_bits": "Physical drive and link speed",
+}
 
-  return states.get(state, 0)
+UNITS = {"k": 1, "m": 2, "g": 3, "t": 4}
 
-def tobytes(inp):
-  suffix=['kb','mb','gb','tb']
-  i=0;
-  out=None
-  inp=inp.strip().lower()
 
-  while i < len(suffix):
-    if re.search(suffix[i], inp):
-      return float(inp.replace(suffix[i],'').strip()) * pow(1024,i+1)
-    else:
-      i+=1
-  return inp
+def size(text):
+    """'558.911 GB', '1024MB', '6.0Gb/s' → integer with a binary multiplier; None if there is no number + unit.
+
+    MegaCli prints sizes as rounded decimals of GB/TB, so the fraction of a byte is noise. (The old collector
+    printed the float with Python 2's 12 significant digits – a few bytes off from this value.)
+    """
+    m = re.match(r"\s*([0-9.]+)\s*([kmgt])b", text, re.IGNORECASE)
+    if not m:
+        return None
+    return round(float(m.group(1)) * 1024 ** UNITS[m.group(2).lower()])
+
+
+def number(text):
+    """Leading integer of a value ('3', '30C (86.00 F)' → 30); None if there is none."""
+    m = re.match(r"\s*(-?[0-9]+(?:\.[0-9]+)?)", text)
+    return m.group(1) if m else None
+
+
+def split(line):
+    """'Key   : value' → ('Key', 'value', indented); None for lines without a colon."""
+    if ":" not in line:
+        return None
+    key, value = line.split(":", 1)
+    return key.strip(), value.strip(), line[:1].isspace()
+
+
+class Metrics:
+    def __init__(self):
+        self.samples = []
+
+    def add(self, name, labels, value):
+        if value is not None:
+            self.samples.append((name, labels, value))
+
+    def render(self):
+        out = []
+        for name in HELP:
+            out.append(f"# HELP {name} {HELP[name]}")
+            out.append(f"# TYPE {name} gauge")
+            for metric, labels, value in self.samples:
+                if metric == name:
+                    pairs = ", ".join(f'{k}="{escape(labels[k])}"' for k in sorted(labels))
+                    out.append(f"{name}{{{pairs}}} {value}")
+        return "\n".join(out) + "\n"
+
+
+def escape(value):
+    return str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+
+def adapter_number(line):
+    m = re.match(r"Adapter\s*#\s*(\d+)", line)
+    return m.group(1) if m else None
+
+
+# -AdpAllInfo: key → (metric, extra labels, converter). Indented keys belong to the "Device Present" block.
+ADAPTER_INFO = {
+    "Product Name": ("megacli_controller", "product_name", None),
+    "FW Package Build": ("megacli_controller", "package_build", None),
+    "FW Version": ("megacli_controller", "firmware_version", None),
+    "BIOS Version": ("megacli_controller", "bios_version", None),
+}
+ADAPTER_VALUES = {
+    # (key, indented): (metric, labels, converter)
+    ("Memory Size", False): ("megacli_memory_size_bytes", {"type": "Total memory"}, size),
+    ("Current Size of FW Cache", False): ("megacli_memory_size_bytes", {"type": "Write cache"}, size),
+    ("ROC temperature", False): ("megacli_controller_temperature_celsius", {"type": "ROC temperature"}, number),
+    ("Virtual Drives", False): ("megacli_drives", {"type": "virtual", "state": "Total"}, number),
+    ("Degraded", True): ("megacli_drives", {"type": "virtual", "state": "Degraded"}, number),
+    ("Offline", True): ("megacli_drives", {"type": "virtual", "state": "Offline"}, number),
+    ("Physical Devices", False): ("megacli_drives", {"type": "physical", "state": "PhysicalTotal"}, number),
+    ("Disks", True): ("megacli_drives", {"type": "physical", "state": "DisksTotal"}, number),
+    ("Critical Disks", True): ("megacli_drives", {"type": "physical", "state": "Critical"}, number),
+    ("Failed Disks", True): ("megacli_drives", {"type": "physical", "state": "Failed"}, number),
+    ("Memory Correctable Errors", False): ("megacli_memory_errors", {"type": "correctable"}, number),
+    ("Memory Uncorrectable Errors", False): ("megacli_memory_errors", {"type": "uncorrectable"}, number),
+}
+
+
+def parse_adapter_info(lines, metrics):
+    adapter = None
+    for line in lines:
+        adapter = adapter_number(line) or adapter
+        kv = split(line)
+        if not kv or adapter is None:
+            continue
+        key, value, indented = kv
+        if key in ADAPTER_INFO and not indented:
+            metric, label, _ = ADAPTER_INFO[key]
+            metrics.add(metric, {"adapter": adapter, label: value}, 1)
+        elif (key, indented) in ADAPTER_VALUES:
+            metric, labels, convert = ADAPTER_VALUES[(key, indented)]
+            metrics.add(metric, {"adapter": adapter, **labels}, convert(value))
+
+
+def yes_no(value):
+    return 0 if value == "No" else 1
+
+
+def firmware_state(value):
+    return 255 if value == "Online, Spun Up" else 0
+
+
+def position(value):
+    """'DiskGroup: 0, Span: 0, Arm: 1' → {'disk_group': '0', 'span': '0', 'arm': '1'}"""
+    names = {"DiskGroup": "disk_group", "Span": "span", "Arm": "arm"}
+    result = {}
+    for part in value.split(","):
+        if ":" in part:
+            k, v = part.split(":", 1)
+            if k.strip() in names:
+                result[names[k.strip()]] = number(v)
+    return result
+
+
+def parse_pd_list(lines, metrics):
+    adapter = enclosure = slot = None
+    for line in lines:
+        adapter = adapter_number(line) or adapter
+        kv = split(line)
+        if not kv:
+            continue
+        key, value, _ = kv
+        if key == "Enclosure Device ID":
+            enclosure = value
+            continue
+        if key == "Slot Number":
+            slot = value
+            continue
+        if None in (adapter, enclosure, slot):
+            continue
+        pd = {"adapter": adapter, "enclosure": enclosure, "slot": slot}
+
+        def info(kind, val, pd=pd):
+            metrics.add("megacli_pd_info", {**pd, "type": kind}, val)
+
+        if key == "Drive's position":
+            for kind, val in position(value).items():
+                info(kind, val)
+        elif key == "Device Id":
+            info("device_id", number(value))
+        elif key == "WWN":
+            try:
+                info("wwn", int(value, 16))
+            except ValueError:
+                pass
+        elif key == "Sequence Number":
+            info("sequence_number", number(value))
+        elif key in ("Media Error Count", "Other Error Count", "Predictive Failure Count"):
+            kind = {"Media": "media", "Other": "other", "Predictive": "predictive"}[key.split()[0]]
+            metrics.add("megacli_pd_errors", {**pd, "type": kind}, number(value))
+        elif key in ("Raw Size", "Non Coerced Size", "Coerced Size"):
+            kind = {"Raw Size": "size_raw", "Non Coerced Size": "size_non_coerced", "Coerced Size": "size_coerced"}[key]
+            info(kind, size(value))
+        elif key == "Firmware state":
+            info("state", firmware_state(value))
+        elif key == "Connected Port Number":
+            # '0(path0)'
+            m = re.match(r"\s*(\d+)\s*\(path\s*(\d+)\)", value)
+            if m:
+                info("port", m.group(1))
+                info("path", m.group(2))
+        elif key == "Needs EKM Attention":
+            info("ekm_attention_needed", yes_no(value))
+        elif key in ("Device Speed", "Link Speed"):
+            kind = "drive" if key == "Device Speed" else "link"
+            metrics.add("megacli_pd_speed_bits", {**pd, "type": kind}, size(value))
+        elif key == "Drive Temperature":
+            # '30C (86.00 F)'
+            m = re.match(r"\s*(-?\d+)\s*C\s*\(\s*(-?[0-9.]+)\s*F", value)
+            if m:
+                metrics.add("megacli_pd_temperature", {**pd, "type": "celsius"}, m.group(1))
+                metrics.add("megacli_pd_temperature", {**pd, "type": "barbarians"}, m.group(2))
+        elif key == "Drive has flagged a S.M.A.R.T alert":
+            info("smart_alert", yes_no(value))
+
+
+def megacli(*args):
+    result = subprocess.run([MEGACLI, *args, "-nolog"], capture_output=True, text=True, check=True)
+    return result.stdout.splitlines()
+
 
 def main():
-  info = subprocess.check_output(['/opt/MegaRAID/MegaCli/MegaCli64', '-AdpAllInfo', '-aAll', '-nolog']).decode('utf-8').splitlines()
-  pdlist = subprocess.check_output(['/opt/MegaRAID/MegaCli/MegaCli64', '-PdList', '-aAll', '-nolog']).decode('utf-8').splitlines()
-  out = {}
-  adapter = None
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--adapter-info", help="saved output of MegaCli -AdpAllInfo -aAll instead of running it")
+    parser.add_argument("--pd-list", help="saved output of MegaCli -PdList -aAll instead of running it")
+    args = parser.parse_args()
 
-  metrics= [
-    'out["megacli_controller"]={ "help": "Controler information", "type": "gauge" , "metrics": []}',
-    'out["megacli_controller_temperature_celsius"]={ "help": "ROC Temperature", "type": "gauge" , "metrics": []}',
-    'out["megacli_memory_size_bytes"]={ "help": "Controler memory information", "type": "gauge" , "metrics": []}',
-    'out["megacli_drives"]={ "help": "Drives information", "type": "gauge" , "metrics": []}',
-    'out["megacli_memory_errors"]={ "help": "Memory errors", "type": "gauge" , "metrics": []}',
-    'out["megacli_pd_info"]={ "help": "Physical drive detailed info", "type": "gauge" , "metrics": []}',
-    'out["megacli_pd_temperature"]={ "help": "Physical drive temperature", "type": "gauge" , "metrics": []}',
-    'out["megacli_pd_errors"]={ "help": "Physical drive error counters", "type": "gauge" , "metrics": []}',
-    'out["megacli_pd_speed_bits"]={ "help": "Link and drive speed", "type": "gauge" , "metrics": []}'
-  ]
+    if args.adapter_info:
+        with open(args.adapter_info, encoding="utf-8", errors="replace") as f:
+            info = f.read().splitlines()
+    else:
+        info = megacli("-AdpAllInfo", "-aAll")
+    if args.pd_list:
+        with open(args.pd_list, encoding="utf-8", errors="replace") as f:
+            pds = f.read().splitlines()
+    else:
+        pds = megacli("-PdList", "-aAll")
 
-  pat_info = [
-    {
-      'regex': re.compile('^Adapter\s+#\d+'),
-      'action': [
-        'adapter=line.split("#")[1].strip()'
-      ]
-    },
-    {
-      'regex': re.compile('^Product\s+Name\s+:'),
-      'action': [
-        'out["megacli_controller"]["metrics"].append({ "labels": { "adapter": adapter, "product_name": line.split(":")[1].strip()}, "val": 1})'
-       ]
-    },
-    {
-      'regex': re.compile('^FW\s+Package\s+Build\s*:'),
-      'action': [
-        'out["megacli_controller"]["metrics"].append({ "labels": { "adapter": adapter, "package_build": line.split(":")[1].strip()}, "val": 1 })'
-       ]
-    },
-    {
-      'regex': re.compile('^FW\s+Version\s+:'),
-      'action': [
-        'out["megacli_controller"]["metrics"].append({ "labels": { "adapter": adapter, "firmware_version": line.split(":")[1].strip()}, "val": 1 })'
-      ]
-    },
-    {
-      'regex': re.compile('^BIOS\s+Version\s+:'),
-      'action': [
-        'out["megacli_controller"]["metrics"].append({ "labels": { "adapter": adapter, "bios_version": line.split(":")[1].strip()}, "val": 1 })'
-      ]
-    },
-    {
-      'regex': re.compile('^Memory\s+Size\s+:'),
-      'action': [
-        'out["megacli_memory_size_bytes"]["metrics"].append({ "labels": { "adapter": adapter, "type": "Total memory" }, "val": tobytes(line.split(":")[1].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^ROC\s+temperature\s+:\s+\d+'),
-      'action': [
-        'out["megacli_controller_temperature_celsius"]["metrics"].append({ "labels": { "adapter": adapter, "type": "ROC temperature" }, "val": line.split(":")[1].split()[0].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Current\s+Size\s+of\s+FW\s+Cache\s+:'),
-      'action': [
-        'out["megacli_memory_size_bytes"]["metrics"].append({ "labels": { "adapter": adapter, "type": "Write cache" }, "val": tobytes(line.split(":")[1].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Virtual\s+Drives\s+:'),
-      'action': [
-        'out["megacli_drives"]["metrics"].append({ "labels": { "adapter": adapter, "type": "virtual", "state": "Total" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^\s+Degraded\s+:'),
-      'action': [
-        'out["megacli_drives"]["metrics"].append({ "labels": { "adapter": adapter, "type": "virtual", "state": "Degraded" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^\s+Offline\s+:'),
-      'action': [
-        'out["megacli_drives"]["metrics"].append({ "labels": { "adapter": adapter, "type": "virtual", "state": "Offline" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Physical\s+Devices\s+:'),
-      'action': [
-        'out["megacli_drives"]["metrics"].append({ "labels": { "adapter": adapter, "type": "physical", "state": "PhysicalTotal" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^\s+Disks\s+:'),
-      'action': [
-        'out["megacli_drives"]["metrics"].append({ "labels": { "adapter": adapter, "type": "physical", "state": "DisksTotal"  }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^\s+Critical\s+Disks\s+:'),
-      'action': [
-        'out["megacli_drives"]["metrics"].append({ "labels": { "adapter": adapter, "type": "physical", "state": "Critical"  }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^\s+Failed\s+Disks\s+:'),
-      'action': [
-        'out["megacli_drives"]["metrics"].append({ "labels": { "adapter": adapter, "type": "physical", "state": "Failed"  }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Memory\s+Correctable\s+Errors\s+:'),
-      'action': [
-        'out["megacli_memory_errors"]["metrics"].append({ "labels": { "adapter": adapter, "type": "correctable"  }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Memory\s+Uncorrectable\s+Errors\s+:'),
-      'action': [
-        'out["megacli_memory_errors"]["metrics"].append({ "labels": { "adapter": adapter, "type": "uncorrectable"  }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-  ]
+    metrics = Metrics()
+    parse_adapter_info(info, metrics)
+    parse_pd_list(pds, metrics)
+    sys.stdout.write(metrics.render())
 
-  enclosure=None
-  slot=None
-  position=None
-  device_id=None
-  wwn=None
-
-  pat_pd = [
-    {
-      'regex': re.compile('^Adapter\s+#\d+'),
-      'action': ['adapter=line.split("#")[1].strip()']
-    },
-    {
-      'regex': re.compile('^Enclosure\s+Device\s+ID:'),
-      'action': ['enclosure=line.split(":")[1].strip()']
-    },
-    {
-      'regex': re.compile('^Slot\s+Number\s*:'),
-      'action': ['slot=line.split(":")[1].strip()']
-    },
-    {
-      'regex': re.compile('^Drive\'s\s+position:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "disk_group"}, "val": line.split(":")[2].split(",")[0].strip() })',
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "span"}, "val": line.split(":")[3].split(",")[0].strip() })',
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "arm"}, "val": line.split(":")[4].split(",")[0].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Device\s+Id\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "device_id" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^WWN\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "wwn" }, "val": int(line.split(":")[1].strip(), 16) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Sequence\s+Number\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "sequence_number" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Media\s+Error\s+Count\s*:'),
-      'action': [
-        'out["megacli_pd_errors"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "media" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Other\s+Error\s+Count\s*:'),
-      'action': [
-        'out["megacli_pd_errors"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "other" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Predictive\s+Failure\s+Count\s*:'),
-      'action': [
-        'out["megacli_pd_errors"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "predictive" }, "val": line.split(":")[1].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Raw\s+Size\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "size_raw" }, "val": tobytes(line.split(":")[1].split("[")[0].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Non\s+Coerced\s+Size\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "size_non_coerced" }, "val": tobytes(line.split(":")[1].split("[")[0].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Coerced\s+Size\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "size_coerced" }, "val": tobytes(line.split(":")[1].split("[")[0].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Firmware\s+state\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "state" }, "val": state2int(line.split(":")[1].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Connected\s+Port\s+Number\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "port" }, "val": line.split(":")[1].split("(")[0].strip() })',
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "path" }, "val": line.split("path")[1].split(")")[0].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Needs\s+EKM\s+Attention\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "ekm_attention_needed" }, "val": yesno(line.split(":")[1].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Device\s+Speed\s*:'),
-      'action': [
-        'out["megacli_pd_speed_bits"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "drive" }, "val": tobytes(line.split(":")[1].split("/")[0].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Link\s+Speed\s*:'),
-      'action': [
-        'out["megacli_pd_speed_bits"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "link" }, "val": tobytes(line.split(":")[1].split("/")[0].strip()) })'
-      ]
-    },
-    {
-      'regex': re.compile('^Drive\s+Temperature\s*:'),
-      'action': [
-        'out["megacli_pd_temperature"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "celsius" }, "val": line.split(":")[1].split("C")[0].strip() })',
-        'out["megacli_pd_temperature"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "barbarians" }, "val": line.split("(")[1].split(" ")[0].strip() })'
-      ]
-    },
-    {
-      'regex': re.compile('^Drive\s+has\s+flagged\s+a\s+S.M.A.R.T\s+alert\s*:'),
-      'action': [
-        'out["megacli_pd_info"]["metrics"].append({ "labels": { "adapter": adapter, "enclosure": enclosure, "slot": slot, "type": "smart_alert" }, "val": yesno(line.split(":")[1].strip()) })'
-      ]
-    },
-  ]
-
-  for m in metrics:
-    exec(m)
-
-  for line in info:
-    for p in pat_info:
-      if p['regex'].match(line):
-        for a in p['action']:
-          exec(a)
-        continue
-
-  for line in pdlist:
-    for p in pat_pd:
-      if p['regex'].match(line):
-        for a in p['action']:
-          exec(a)
-        continue
-
-#  print (json.dumps(out, indent=2, sort_keys=True))
-  for k,v in out.iteritems():
-    print("# HELP " + k + " " + v['help'])
-    print("# TYPE " + k + " " + v['type'])
-    for m in v['metrics']:
-      print ( str(k) + '{' + ', '.join([ "{}=\"{}\"".format(str(l),str(m['labels'][l])) for l in sorted(m['labels']) ]) + '} ' +  str(m['val']) )
 
 if __name__ == "__main__":
-  main()
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError) as e:
+        print(f"megacli-exporter: {e}", file=sys.stderr)
+        sys.exit(1)
