@@ -1,0 +1,19 @@
+---
+- name: TSIG key file
+  ansible.builtin.template:
+    src: tsig.key.j2
+    dest: "{{ freeipa_dns_tsig_key_file }}"
+    owner: root
+    group: named
+    mode: "0640"
+    setype: named_conf_t
+  no_log: true
+  notify: Restart named
+
+# ipa-ext.conf is the supported place for custom named config on IPA servers (included by named.conf)
+- name: Include the key in named
+  ansible.builtin.lineinfile:
+    path: "{{ freeipa_dns_tsig_ext_conf }}"
+    line: 'include "{{ freeipa_dns_tsig_key_file }}";'
+    create: false
+  notify: Restart named

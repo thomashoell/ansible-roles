@@ -1,0 +1,80 @@
+---
+argument_specs:
+  main:
+    short_description: Garage S3 object store (Podman quadlet) behind nginx with TLS on the KVM host
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      garage_image:
+        description: Image (defaults/main.yml)
+        type: str
+      garage_backing_dir:
+        description: Data directory, bind-mounted to garage_dir.
+        type: str
+        required: true
+      garage_dir:
+        description: Dir (defaults/main.yml)
+        type: str
+      garage_fqdn:
+        description: Name of the TLS endpoint (Route53 DNS-01 certificate).
+        type: str
+        required: true
+      garage_region:
+        description: Region (defaults/main.yml)
+        type: str
+      garage_zone:
+        description: Zone (defaults/main.yml)
+        type: str
+      garage_capacity:
+        description: Capacity (defaults/main.yml)
+        type: str
+      garage_metadata_snapshot_interval:
+        description: Metadata snapshot interval (defaults/main.yml)
+        type: str
+      garage_s3_port:
+        description: Garage itself binds to 127.0.0.1 only; nginx terminates TLS
+        type: int
+      garage_rpc_port:
+        description: Rpc port (defaults/main.yml)
+        type: int
+      garage_admin_port:
+        description: Admin port (defaults/main.yml)
+        type: int
+      garage_public_admin_port:
+        description: Public admin port (defaults/main.yml)
+        type: int
+      garage_firewall_zone:
+        description: Firewall zone (defaults/main.yml)
+        type: str
+      garage_s3_sources:
+        description: Networks (CIDR) allowed to reach S3 (443).
+        type: list
+        elements: str
+        required: true
+      garage_admin_sources:
+        description: Networks (CIDR) allowed to reach the admin API and metrics.
+        type: list
+        elements: str
+        required: true
+      garage_rpc_secret:
+        description: RPC secret (hex)
+        type: str
+        required: true
+      garage_admin_token:
+        description: Admin API token
+        type: str
+        required: true
+      garage_metrics_token:
+        description: Metrics token
+        type: str
+        required: true
+      garage_acme_access_key_id:
+        description: Access key ID for the ACME DNS challenge
+        type: str
+        required: true
+      garage_acme_secret_access_key:
+        description: Secret access key for the ACME DNS challenge
+        type: str
+        required: true

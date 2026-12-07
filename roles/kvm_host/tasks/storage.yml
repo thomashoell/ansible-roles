@@ -1,0 +1,31 @@
+---
+# Bind mounts that move data off the root filesystem while keeping its path.
+# Safety: a bind mount is only set up once its source holds the marker file ".bind-ready" (created by hand
+# after the final copy) – mounting an empty or half-copied source over live data would hide it.
+- name: Marker files of the bind mount sources
+  ansible.builtin.stat:
+    path: "{{ item.src }}/.bind-ready"
+  loop: "{{ kvm_host_bind_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: _kvm_host_bind_ready
+
+- name: Bind mounts
+  ansible.posix.mount:
+    src: "{{ item.item.src }}"
+    path: "{{ item.item.path }}"
+    fstype: none
+    opts: bind,x-systemd.requires-mounts-for={{ item.item.requires }}
+    state: mounted
+  loop: "{{ _kvm_host_bind_ready.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+  when: item.stat.exists
+
+- name: Bind mounts waiting for their marker file
+  ansible.builtin.debug:
+    msg: "{{ item.item.path }}: skipped, {{ item.item.src }}/.bind-ready missing (copy not finished)"
+  loop: "{{ _kvm_host_bind_ready.results }}"
+  loop_control:
+    label: "{{ item.item.path }}"
+  when: not item.stat.exists

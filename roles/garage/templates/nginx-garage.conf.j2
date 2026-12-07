@@ -1,0 +1,30 @@
+# {{ ansible_managed }}
+# TLS in front of Garage. SigV4 signs the Host header → pass it unchanged; large multipart uploads →
+# no body size limit, no buffering, long timeouts.
+
+{% for srv in [{'listen': 443, 'upstream': garage_s3_port}, {'listen': garage_public_admin_port, 'upstream': garage_admin_port}] %}
+server {
+    listen {{ srv.listen }} ssl;
+    listen [::]:{{ srv.listen }} ssl;
+    http2 on;
+    server_name {{ garage_fqdn }};
+
+    ssl_certificate     /etc/letsencrypt/live/{{ garage_fqdn }}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{{ garage_fqdn }}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    client_max_body_size 0;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_read_timeout 600s;
+    proxy_send_timeout 600s;
+
+    location / {
+        proxy_pass http://127.0.0.1:{{ srv.upstream }};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+{% endfor %}

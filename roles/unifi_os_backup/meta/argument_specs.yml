@@ -1,0 +1,53 @@
+---
+argument_specs:
+  main:
+    short_description: Daily off-box backup of the UniFi Network application to S3
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      unifi_os_backup_api:
+        description: URL of the UniFi OS console.
+        type: str
+        required: true
+      unifi_os_backup_site:
+        description: Site (defaults/main.yml)
+        type: str
+      unifi_os_backup_local_dir:
+        description: Local dir (defaults/main.yml)
+        type: str
+      unifi_os_backup_local_keep:
+        description: Local keep (defaults/main.yml)
+        type: int
+      unifi_os_backup_bucket:
+        description: S3 bucket.
+        type: str
+        required: true
+      unifi_os_backup_prefix:
+        description: Prefix (defaults/main.yml)
+        type: str
+      unifi_os_backup_region:
+        description: Region of the bucket.
+        type: str
+        required: true
+      unifi_os_backup_on_calendar:
+        description: systemd OnCalendar of the backup run.
+        type: str
+        required: true
+      unifi_os_backup_access_key_id:
+        description: S3 access key ID.
+        type: str
+        required: true
+      unifi_os_backup_secret_access_key:
+        description: S3 secret access key.
+        type: str
+        required: true
+      unifi_os_backup_username:
+        description: Local UniFi admin.
+        type: str
+        required: true
+      unifi_os_backup_password:
+        description: Password of the local UniFi admin.
+        type: str
+        required: true

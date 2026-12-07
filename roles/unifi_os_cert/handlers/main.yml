@@ -1,0 +1,8 @@
+---
+# Skipped in check mode: the unit files are not written there, so systemd doesn't know the service yet
+- name: Unifi-os-cert-sync
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: unifi-os-cert-sync.service
+    state: started
+    daemon_reload: true

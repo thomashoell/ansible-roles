@@ -1,0 +1,23 @@
+---
+argument_specs:
+  main:
+    short_description: Read access for Alloy to the UniFi OS Server logs (POSIX ACLs)
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      unifi_os_logs_reader:
+        description: Reader (defaults/main.yml)
+        type: str
+      unifi_os_logs_volume:
+        description: Volume (defaults/main.yml)
+        type: str
+      unifi_os_logs_traverse:
+        description: Traverse (defaults/main.yml)
+        type: list
+        elements: str
+      unifi_os_logs_dirs:
+        description: Dirs (defaults/main.yml)
+        type: list
+        elements: str

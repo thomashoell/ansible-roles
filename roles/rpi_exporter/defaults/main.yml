@@ -1,0 +1,8 @@
+---
+# rpi_exporter (https://github.com/lukasmalkmus/rpi_exporter, SoC/GPU temperature and clocks, :9243, scraped by
+# Alloy as job "rpi-exporter"). Binary /usr/local/bin/rpi_exporter and its unit were installed by hand – this
+# role only fixes the configuration on a 64-bit Raspberry Pi OS:
+# - vcgencmd lives in /usr/bin (raspi-utils); the exporter's default /opt/vc/bin is the 32-bit location
+# - vcgencmd needs /dev/vchiq and /dev/vcio (group video) – the service runs as user prometheus
+rpi_exporter_user: prometheus
+rpi_exporter_vcgencmd: /usr/bin/vcgencmd

@@ -1,0 +1,27 @@
+---
+argument_specs:
+  main:
+    short_description: TSIG key and named include for external-dns updates on the FreeIPA server
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      freeipa_dns_tsig_key_file:
+        description: Key file (defaults/main.yml)
+        type: str
+      freeipa_dns_tsig_ext_conf:
+        description: Ext conf (defaults/main.yml)
+        type: str
+      freeipa_dns_tsig_key_name:
+        description: Name of the TSIG key
+        type: str
+        required: true
+      freeipa_dns_tsig_algorithm:
+        description: TSIG algorithm, e.g. hmac-sha256
+        type: str
+        required: true
+      freeipa_dns_tsig_secret:
+        description: TSIG secret (base64)
+        type: str
+        required: true

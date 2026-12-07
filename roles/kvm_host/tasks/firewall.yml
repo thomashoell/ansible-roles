@@ -1,0 +1,31 @@
+---
+- name: Read the default zone
+  ansible.builtin.command: firewall-cmd --get-default-zone
+  register: _kvm_host_fw_default_zone
+  changed_when: false
+  check_mode: false
+
+- name: Default zone
+  ansible.builtin.command: firewall-cmd --set-default-zone={{ kvm_host_firewall_zone }}
+  when: _kvm_host_fw_default_zone.stdout != kvm_host_firewall_zone
+  changed_when: true
+
+# The bridge and its port land in the zone as the default zone (NetworkManager profiles without
+# connection.zone) – no permanent interface binding in firewalld
+- name: Services
+  ansible.posix.firewalld:
+    zone: "{{ kvm_host_firewall_zone }}"
+    service: "{{ item }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ kvm_host_firewall_services }}"
+
+- name: Ports
+  ansible.posix.firewalld:
+    zone: "{{ kvm_host_firewall_zone }}"
+    port: "{{ item }}"
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ kvm_host_firewall_ports }}"

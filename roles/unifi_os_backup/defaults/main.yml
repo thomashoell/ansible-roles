@@ -1,0 +1,17 @@
+---
+# Off-box backup of the UniFi Network application. UniFi OS Server offers only on-demand backups in the console
+# (no schedule), so a daily timer creates one itself via the Network API (cmd/backup, settings only), keeps the
+# last few locally and uploads it to S3 with curl's SigV4 (no AWS CLI needed). The S3 key needs PutObject under
+# unifi_os_backup_prefix only; retention is the bucket's lifecycle rule.
+#
+# Required, no default (meta/argument_specs.yml):
+#   unifi_os_backup_api:         URL of the console, e.g. https://unifi.example.com:11443
+#   unifi_os_backup_bucket:      S3 bucket
+#   unifi_os_backup_region:      its region, e.g. eu-central-1
+#   unifi_os_backup_on_calendar: systemd OnCalendar of the backup run, e.g. "*-*-* 03:30:00"
+#   unifi_os_backup_access_key_id, unifi_os_backup_secret_access_key: S3 key
+#   unifi_os_backup_username, unifi_os_backup_password: local UniFi admin (creating a backup needs admin rights)
+unifi_os_backup_site: default
+unifi_os_backup_local_dir: /var/lib/unifi-os-backup/files
+unifi_os_backup_local_keep: 7
+unifi_os_backup_prefix: autobackup/

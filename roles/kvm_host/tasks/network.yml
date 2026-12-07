@@ -1,0 +1,28 @@
+---
+# NetworkManager profiles of the bridge and its physical port. Run with --check first: a wrong value here can cut
+# the host and every VM off the network.
+- name: Bridge for the VMs
+  community.general.nmcli:
+    conn_name: "{{ kvm_host_bridge.conn_name }}"
+    type: bridge
+    ifname: "{{ kvm_host_bridge.name }}"
+    ip4: "{{ kvm_host_bridge.address }}"
+    gw4: "{{ kvm_host_bridge.gateway }}"
+    dns4: "{{ kvm_host_bridge.dns }}"
+    method4: manual
+    method6: auto
+    stp: "{{ kvm_host_bridge.stp }}"
+    # The module's default is 128 – set it explicitly to keep an existing profile unchanged
+    priority: "{{ kvm_host_bridge.stp_priority }}"
+    autoconnect: true
+    state: present
+
+- name: Physical port of the bridge
+  community.general.nmcli:
+    conn_name: "{{ kvm_host_bridge.port_conn_name }}"
+    type: ethernet
+    slave_type: bridge
+    ifname: "{{ kvm_host_bridge.port }}"
+    master: "{{ kvm_host_bridge.name }}"
+    autoconnect: true
+    state: present

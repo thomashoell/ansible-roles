@@ -1,0 +1,15 @@
+---
+argument_specs:
+  main:
+    short_description: Configuration of a hand-installed rpi_exporter on 64-bit Raspberry Pi OS
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      rpi_exporter_user:
+        description: User (defaults/main.yml)
+        type: str
+      rpi_exporter_vcgencmd:
+        description: Vcgencmd (defaults/main.yml)
+        type: str

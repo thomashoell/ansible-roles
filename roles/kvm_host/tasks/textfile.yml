@@ -1,0 +1,56 @@
+---
+- name: Textfile collector directory
+  ansible.builtin.file:
+    path: "{{ kvm_host_textfile_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Collector scripts
+  ansible.builtin.copy:
+    src: "textfile/{{ item }}"
+    dest: "/usr/local/bin/{{ item }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - megacli-exporter.py
+    - smartmon-megaraid.sh
+    - libvirt-domstats.sh
+
+# Moved from root's crontab (unmanaged lines) to a managed /etc/cron.d file
+- name: Collector schedule
+  ansible.builtin.template:
+    src: cron-textfile.j2
+    dest: /etc/cron.d/node-exporter-textfile
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Old entries in root's crontab removed
+  ansible.builtin.lineinfile:
+    path: /var/spool/cron/root
+    regexp: "{{ item }}"
+    state: absent
+  loop:
+    - "megacli-exporter\\.py"
+    - "storcli-exporter\\.py"
+    - "smartmon-megaraid\\.sh"
+    - "smartmon\\.py"
+    - "ipmitool"
+
+# Leftovers of retired collectors (smartmon.py, storcli – stalled the controller, in-band ipmitool – replaced by
+# an out-of-band IPMI exporter). Without removing the .prom files node_exporter keeps exporting them.
+- name: Stale collector files removed
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ kvm_host_textfile_dir }}/smartmon.prom"
+    - "{{ kvm_host_textfile_dir }}/storcli.prom"
+    - "{{ kvm_host_textfile_dir }}/storcli.prom.tmp"
+    - /usr/local/bin/storcli-exporter.py
+    - "{{ kvm_host_textfile_dir }}/ipmitool.prom"
+    - "{{ kvm_host_textfile_dir }}/ipmitool.prom.tmp"
+    - "{{ kvm_host_textfile_dir }}/ipmitool-power.prom"
+    - "{{ kvm_host_textfile_dir }}/ipmitool-power.prom.tmp"
+    - /usr/local/bin/ipmitool-exporter.sh

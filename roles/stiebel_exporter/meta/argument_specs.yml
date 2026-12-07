@@ -1,0 +1,32 @@
+---
+argument_specs:
+  main:
+    short_description: stiebel_exporter (heat pump via CAN bus) from its GitHub release
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      stiebel_exporter_version:
+        description: Version (defaults/main.yml)
+        type: str
+      stiebel_exporter_release_url:
+        description: Release url (defaults/main.yml)
+        type: str
+      stiebel_exporter_device:
+        description: Device (defaults/main.yml)
+        type: str
+      stiebel_exporter_listen:
+        description: Listen (defaults/main.yml)
+        type: str
+      stiebel_exporter_firewall_zone:
+        description: Firewall zone (defaults/main.yml)
+        type: str
+      stiebel_exporter_firewall_sources:
+        description: Networks (CIDR) allowed to reach the listen port; empty = no firewall rule.
+        type: list
+        elements: str
+      stiebel_exporter_extra_args:
+        description: Additional flags, e.g. ["-test-metrics", "-test-interval", "10s"]
+        type: list
+        elements: str

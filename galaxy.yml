@@ -1,0 +1,38 @@
+# Ansible collection thomashoell.homelab: roles for a home infrastructure (KVM host, FreeIPA, Garage, UniFi OS
+# Server, a heat pump Raspberry Pi). Installed from git (README.md), not published on Ansible Galaxy.
+namespace: thomashoell
+name: homelab
+# written by the release workflow (release.config.cjs) – the git tag is the same version
+version: 2.0.0
+readme: README.md
+authors:
+  - Thomas Höll
+description: Roles for a home infrastructure – KVM host, FreeIPA, Garage, UniFi OS Server, heat pump monitoring
+license_file: LICENSE.md
+tags:
+  - linux
+  - infrastructure
+repository: https://github.com/thomashoell/ansible-roles
+issues: https://github.com/thomashoell/ansible-roles/issues
+# installed together with this collection
+dependencies:
+  # ansible.posix: firewalld, mount, acl, sysctl
+  ansible.posix: ">=2.0.0"
+  # community.general: nmcli, …
+  community.general: ">=10.0.0"
+build_ignore:
+  - .ansible
+  - .ansible-lint
+  - .editorconfig
+  - .gitignore
+  - .pre-commit-config.yaml
+  - .yamllint
+  - .github
+  - .idea
+  - .vscode
+  - tests
+  - node_modules
+  - renovate.json
+  - release.config.cjs
+  - CLAUDE.md
+  - "*.tar.gz"

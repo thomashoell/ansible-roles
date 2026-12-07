@@ -1,0 +1,78 @@
+---
+argument_specs:
+  main:
+    short_description: 'Base configuration of the KVM host: network bridge, firewall, NFS, storage, textfile collectors,
+      VM autostart'
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      kvm_host_hostname:
+        description: FQDN of the host.
+        type: str
+        required: true
+      kvm_host_timezone:
+        description: Timezone (defaults/main.yml)
+        type: str
+      kvm_host_ntp_server:
+        description: NTP server for chrony.
+        type: str
+        required: true
+      kvm_host_kernel_args:
+        description: Kernel command line additions (grubby, all installed kernels).
+        type: list
+        elements: str
+      kvm_host_packages:
+        description: Packages the host needs for its job – ensured present, nothing else is removed.
+        type: list
+        elements: str
+      kvm_host_services:
+        description: Services (defaults/main.yml)
+        type: list
+        elements: str
+      kvm_host_bridge:
+        description: Bridge for the VMs (NetworkManager), keys in defaults/main.yml.
+        type: dict
+        required: true
+      kvm_host_firewall_zone:
+        description: Firewall zone (defaults/main.yml)
+        type: str
+      kvm_host_firewall_services:
+        description: Firewall services (defaults/main.yml)
+        type: list
+        elements: str
+      kvm_host_firewall_ports:
+        description: Firewall ports (defaults/main.yml)
+        type: list
+        elements: str
+      kvm_host_bind_mounts:
+        description: Bind mounts (src → path, mounted after `requires`); each needs <src>/.bind-ready, see tasks/storage.yml
+        type: list
+        elements: dict
+      kvm_host_nfs_exports:
+        description: NFS exports (/etc/exports)
+        type: list
+        elements: dict
+      kvm_host_selinux_state:
+        description: SELinux mode (enforcing, permissive).
+        type: str
+      kvm_host_root_authorized_keys:
+        description: SSH keys root accepts (not exclusive).
+        type: list
+        elements: str
+      kvm_host_ansible_authorized_keys:
+        description: SSH keys the ansible user (sudo NOPASSWD) accepts (not exclusive).
+        type: list
+        elements: str
+      kvm_host_textfile_dir:
+        description: Textfile dir (defaults/main.yml)
+        type: str
+      kvm_host_textfile_collectors:
+        description: Textfile collectors (defaults/main.yml)
+        type: list
+        elements: dict
+      kvm_host_autostart_vms:
+        description: Autostart vms (defaults/main.yml)
+        type: list
+        elements: str

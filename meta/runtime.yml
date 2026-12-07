@@ -1,0 +1,2 @@
+# ansible.builtin.deb822_repository (role alloy) needs 2.15; 2.16 is the oldest version the CI checks
+requires_ansible: ">=2.16.0"

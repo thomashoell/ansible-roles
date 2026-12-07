@@ -1,0 +1,51 @@
+---
+# Home directories for IPA users on first login (pam_oddjob_mkhomedir). ipa-server-install/ipa-client-install
+# without --mkhomedir leave it off.
+# On dnf5 hosts (Fedora) the dnf module needs python3-libdnf5 (not installed on the IPA server by default).
+# Rocky/RHEL 10 still use dnf 4 with python3-dnf – no such package there.
+# Debian: pam_mkhomedir via pam-auth-update (tasks/debian.yml).
+- name: Debian
+  ansible.builtin.include_tasks: debian.yml
+  when: ansible_facts.os_family == 'Debian'
+
+- name: RHEL family
+  when: ansible_facts.os_family == 'RedHat'
+  block:
+    # rpm/dnf instead of package_facts/dnf: the dnf module itself needs python3-libdnf5 on dnf5 hosts
+    - name: Python3-libdnf5 present?
+      ansible.builtin.command: rpm -q python3-libdnf5 # noqa: command-instead-of-module
+      register: _ipa_client_mkhomedir_libdnf5
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: ansible_facts.pkg_mgr == 'dnf5'
+
+    - name: Python3-libdnf5 installed
+      ansible.builtin.command: dnf -y install python3-libdnf5
+      when: ansible_facts.pkg_mgr == 'dnf5' and _ipa_client_mkhomedir_libdnf5.rc != 0
+      changed_when: true # only runs when the package is missing
+
+    - name: Oddjob-mkhomedir installed
+      ansible.builtin.dnf:
+        name: oddjob-mkhomedir
+        state: present
+
+    - name: Current authselect profile
+      ansible.builtin.command: authselect current --raw
+      register: _ipa_client_mkhomedir_authselect
+      changed_when: false
+      check_mode: false
+
+    - name: Authselect feature with-mkhomedir
+      ansible.builtin.command: authselect enable-feature with-mkhomedir
+      when: "'with-mkhomedir' not in _ipa_client_mkhomedir_authselect.stdout.split()"
+      changed_when: true # only runs when the feature is off
+
+    - name: Oddjobd running
+      ansible.builtin.systemd_service:
+        name: oddjobd
+        enabled: true
+        state: started
+
+- name: Ssh client config for SSSD 2.10
+  ansible.builtin.import_tasks: ssh_knownhosts.yml

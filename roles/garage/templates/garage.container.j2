@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Garage S3 object storage
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor={{ garage_dir }}
+
+[Container]
+ContainerName=garage
+Image={{ garage_image }}
+# Host network: Garage binds to 127.0.0.1 only, nginx terminates TLS
+Network=host
+Volume=/etc/garage/garage.toml:/etc/garage.toml:ro
+Volume={{ garage_dir }}/meta:/var/lib/garage/meta
+Volume={{ garage_dir }}/data:/var/lib/garage/data
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

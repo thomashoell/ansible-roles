@@ -1,0 +1,9 @@
+# ansible-lint (pre-commit hook and CI job Lint). production = the strictest profile.
+profile: production
+exclude_paths:
+  - .github/
+  - .ansible/
+  - tests/
+skip_list:
+  # internal variables (register, set_fact) carry a leading underscore: _<role>_…
+  - var-naming[no-role-prefix]

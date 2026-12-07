@@ -1,0 +1,18 @@
+---
+# Autostart of VMs that nothing else manages (VMs created by OpenTofu's libvirt provider set it themselves).
+# Only switches autostart on – VMs not in the list are left alone (no "off" enforcement, e.g. for VMs that are
+# shut down before deletion).
+- name: Read the autostart state of the legacy VMs
+  ansible.builtin.command: virsh dominfo {{ item }}
+  loop: "{{ kvm_host_autostart_vms }}"
+  register: kvm_host_vm_info
+  changed_when: false
+  check_mode: false
+
+- name: Enable autostart
+  ansible.builtin.command: virsh autostart {{ item.item }}
+  loop: "{{ kvm_host_vm_info.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stdout is not search('(?m)^Autostart:\s+enable')
+  changed_when: true

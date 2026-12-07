@@ -1,0 +1,9 @@
+---
+argument_specs:
+  main:
+    short_description: Home directories for IPA users on first login
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options: {}

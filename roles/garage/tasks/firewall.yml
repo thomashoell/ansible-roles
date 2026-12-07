@@ -1,0 +1,18 @@
+---
+- name: Allow S3 (443) from the client networks
+  ansible.posix.firewalld:
+    zone: "{{ garage_firewall_zone }}"
+    rich_rule: rule family="ipv4" source address="{{ item }}" port port="443" protocol="tcp" accept
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ garage_s3_sources }}"
+
+- name: Allow the admin API and metrics from the admin networks
+  ansible.posix.firewalld:
+    zone: "{{ garage_firewall_zone }}"
+    rich_rule: rule family="ipv4" source address="{{ item }}" port port="{{ garage_public_admin_port }}" protocol="tcp" accept
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ garage_admin_sources }}"

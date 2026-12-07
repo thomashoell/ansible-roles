@@ -1,0 +1,38 @@
+---
+# SSSD 2.10 deprecates sss_ssh_knownhostsproxy: with it, ipa-client-install's ssh client config
+# (/etc/ssh/ssh_config.d/04-ipa.conf: GlobalKnownHostsFile + ProxyCommand) breaks outgoing SSH ("Connection closed",
+# seen after a Debian 12 → 13 upgrade). Its replacement sss_ssh_knownhosts is a KnownHostsCommand.
+# Rewritten only when the host has the new tool and the file still uses the proxy – older SSSD stays as it is.
+- name: Sss_ssh_knownhosts present?
+  ansible.builtin.stat:
+    path: /usr/bin/sss_ssh_knownhosts
+  register: _ipa_client_mkhomedir_knownhosts_bin
+
+- name: Ssh client config still uses sss_ssh_knownhostsproxy?
+  ansible.builtin.command: grep -q sss_ssh_knownhostsproxy /etc/ssh/ssh_config.d/04-ipa.conf
+  register: _ipa_client_mkhomedir_knownhosts_proxy
+  changed_when: false
+  # rc 1: already converted, rc 2: no such file (host without the IPA ssh client config) – both: nothing to do
+  failed_when: false
+  check_mode: false
+  when: _ipa_client_mkhomedir_knownhosts_bin.stat.exists
+
+- name: Ssh client config with sss_ssh_knownhosts
+  ansible.builtin.copy:
+    dest: /etc/ssh/ssh_config.d/04-ipa.conf
+    mode: "0644"
+    owner: root
+    group: root
+    backup: true
+    content: |
+      # IPA-related configuration changes to ssh_config (Ansible role ipa_client_mkhomedir)
+      #
+      PubkeyAuthentication yes
+      #VerifyHostKeyDNS yes
+
+      # Host keys of IPA hosts from SSSD (SSSD >= 2.10; replaces GlobalKnownHostsFile + ProxyCommand
+      # sss_ssh_knownhostsproxy)
+      KnownHostsCommand /usr/bin/sss_ssh_knownhosts %H
+  when:
+    - _ipa_client_mkhomedir_knownhosts_bin.stat.exists
+    - _ipa_client_mkhomedir_knownhosts_proxy.rc == 0

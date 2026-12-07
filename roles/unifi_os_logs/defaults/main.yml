@@ -1,0 +1,23 @@
+---
+# Read access for Alloy (user alloy) to the UniFi OS Server log directories in the rootless Podman volume
+# uosserver_data (owner uosserver, files of several container users, /home/uosserver is 0700). POSIX ACLs:
+# execute-only on the path down to the volume, read on the log directories (+ default ACL for new and
+# rotated files). Nothing else in the uosserver home becomes readable.
+unifi_os_logs_reader: alloy
+unifi_os_logs_volume: /home/uosserver/.local/share/containers/storage/volumes/uosserver_data/_data
+unifi_os_logs_traverse:
+  - /home/uosserver
+  - /home/uosserver/.local
+  - /home/uosserver/.local/share
+  - /home/uosserver/.local/share/containers
+  - /home/uosserver/.local/share/containers/storage
+  - /home/uosserver/.local/share/containers/storage/volumes
+  - /home/uosserver/.local/share/containers/storage/volumes/uosserver_data
+  - "{{ unifi_os_logs_volume }}"
+  - "{{ unifi_os_logs_volume }}/unifi"
+  - "{{ unifi_os_logs_volume }}/unifi-core"
+  - "{{ unifi_os_logs_volume }}/ulp-go"
+unifi_os_logs_dirs:
+  - "{{ unifi_os_logs_volume }}/unifi/logs" # Network application (server.log)
+  - "{{ unifi_os_logs_volume }}/unifi-core/logs" # console: auth, errors, firmware, …
+  - "{{ unifi_os_logs_volume }}/ulp-go/log" # identity/SSO (ulp-go)

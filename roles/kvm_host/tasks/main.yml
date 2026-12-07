@@ -1,0 +1,32 @@
+---
+- name: System basics
+  ansible.builtin.import_tasks: system.yml
+  tags: [system]
+
+- name: Network (bridge for the VMs)
+  ansible.builtin.import_tasks: network.yml
+  tags: [network]
+
+- name: Host firewall
+  ansible.builtin.import_tasks: firewall.yml
+  tags: [firewall]
+
+- name: Storage (bind mounts off the root filesystem)
+  ansible.builtin.import_tasks: storage.yml
+  tags: [storage]
+
+- name: Virtualisation and NFS
+  ansible.builtin.import_tasks: services.yml
+  tags: [services]
+
+- name: Autostart of the legacy VMs
+  ansible.builtin.import_tasks: vms.yml
+  tags: [vms]
+
+- name: Users and SSH access
+  ansible.builtin.import_tasks: access.yml
+  tags: [access]
+
+- name: Hardware health collectors (RAID, SMART)
+  ansible.builtin.import_tasks: textfile.yml
+  tags: [textfile]

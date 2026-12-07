@@ -1,0 +1,31 @@
+---
+argument_specs:
+  main:
+    short_description: certmonger host certificate for the UniFi OS Server console
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      unifi_os_cert_fqdn:
+        description: FQDN of the host in IPA (host principal, certificate subject).
+        type: str
+        required: true
+      unifi_os_cert_file:
+        description: File (defaults/main.yml)
+        type: str
+      unifi_os_cert_key:
+        description: Key (defaults/main.yml)
+        type: str
+      unifi_os_cert_ca:
+        description: Ca (defaults/main.yml)
+        type: str
+      unifi_os_cert_user:
+        description: User (defaults/main.yml)
+        type: str
+      unifi_os_cert_container:
+        description: Container (defaults/main.yml)
+        type: str
+      unifi_os_cert_core_config_dir:
+        description: /data/unifi-core/config inside the container (volume uosserver_data, rootless Podman of uosserver)
+        type: str

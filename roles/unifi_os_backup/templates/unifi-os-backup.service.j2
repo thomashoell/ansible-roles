@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Back up the UniFi Network application and upload it to S3
+Wants=network-online.target
+After=network-online.target uosserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/unifi-os-backup

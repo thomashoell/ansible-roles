@@ -1,0 +1,9 @@
+---
+- name: Reload networkd
+  when: not ansible_check_mode
+  ansible.builtin.command: networkctl reload
+  changed_when: true
+
+- name: Reboot needed
+  ansible.builtin.debug:
+    msg: "config.txt changed – reboot {{ inventory_hostname }} to load the CAN overlay"

@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  author: Thomas Höll
+  description: 'Base configuration of the KVM host: network bridge, firewall, NFS, storage, textfile collectors,
+    VM autostart'
+  license: MIT
+  min_ansible_version: '2.16'
+  platforms:
+    - name: Fedora
+      versions:
+        - all
+dependencies: []

@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+[Service]
+ExecStart=
+ExecStart=/usr/local/bin/stiebel_exporter -device {{ stiebel_exporter_device }} -listen {{ stiebel_exporter_listen }}{% for a in stiebel_exporter_extra_args %} {{ a }}{% endfor %}

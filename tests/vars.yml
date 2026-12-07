@@ -1,0 +1,48 @@
+# Values for tests/render.yml: the required variables and one entry for every optional structure
+freeipa_dns_tsig_key_name: example
+freeipa_dns_tsig_algorithm: hmac-sha256
+freeipa_dns_tsig_secret: ZXhhbXBsZQ==
+garage_rpc_secret: "0000000000000000000000000000000000000000000000000000000000000000"
+garage_admin_token: example
+garage_metrics_token: example
+garage_acme_access_key_id: example
+garage_acme_secret_access_key: example
+garage_fqdn: garage.example.com
+garage_backing_dir: /var/lib/example/garage
+garage_s3_sources: [192.0.2.0/24]
+garage_admin_sources: [192.0.2.0/24]
+kvm_host_bind_mounts:
+  - src: /srv/example
+    path: /var/lib/example
+    requires: /srv
+kvm_host_root_authorized_keys:
+  - ssh-ed25519 AAAAexample example
+kvm_host_autostart_vms: [example]
+kvm_host_hostname: kvm.example.com
+kvm_host_ntp_server: 192.0.2.1
+kvm_host_bridge:
+  name: br0
+  conn_name: bridge-br0
+  port: eth0
+  port_conn_name: bridge-slave-eth0
+  address: 192.0.2.11/24
+  gateway: 192.0.2.1
+  dns: [192.0.2.1]
+  stp: true
+  stp_priority: 32768
+kvm_host_kernel_args: [example=1]
+kvm_host_firewall_ports: [9100/tcp]
+kvm_host_nfs_exports:
+  - path: /export/example
+    clients: 192.0.2.0/24(rw,async)
+unifi_os_backup_access_key_id: example
+unifi_os_backup_secret_access_key: example
+unifi_os_backup_username: example
+unifi_os_backup_password: example
+unifi_os_backup_api: https://unifi.example.com:11443
+unifi_os_backup_bucket: example-bucket
+unifi_os_backup_region: eu-central-1
+unifi_os_backup_on_calendar: "*-*-* 03:30:00"
+unifi_os_cert_fqdn: unifi.example.com
+stiebel_exporter_firewall_sources: [192.0.2.0/24]
+stiebel_exporter_extra_args: ["-test-metrics"]

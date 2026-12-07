@@ -1,0 +1,37 @@
+---
+- name: Acl tools
+  ansible.builtin.dnf:
+    name: acl
+    state: present
+
+- name: Traverse (x) down to the log directories
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: "{{ unifi_os_logs_reader }}"
+    etype: user
+    permissions: x
+    state: present
+  loop: "{{ unifi_os_logs_traverse }}"
+
+# Recursive rX on the existing files, default ACL for files created later (rotation). A file created with
+# mode 0600 still masks the default entry – none of the selected logs are.
+- name: Read on the log directories
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: "{{ unifi_os_logs_reader }}"
+    etype: user
+    permissions: rX
+    recursive: true
+    state: present
+  loop: "{{ unifi_os_logs_dirs }}"
+
+- name: Default ACL for new files
+  ansible.posix.acl:
+    path: "{{ item }}"
+    entity: "{{ unifi_os_logs_reader }}"
+    etype: user
+    permissions: rX
+    default: true
+    recursive: true
+    state: present
+  loop: "{{ unifi_os_logs_dirs }}"

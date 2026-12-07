@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+metadata_auto_snapshot_interval = "{{ garage_metadata_snapshot_interval }}"
+
+replication_factor = 1
+consistency_mode = "consistent"
+compression_level = 1
+
+rpc_bind_addr = "127.0.0.1:{{ garage_rpc_port }}"
+rpc_public_addr = "127.0.0.1:{{ garage_rpc_port }}"
+rpc_secret = "{{ garage_rpc_secret }}"
+
+[s3_api]
+s3_region = "{{ garage_region }}"
+api_bind_addr = "127.0.0.1:{{ garage_s3_port }}"
+
+[admin]
+api_bind_addr = "127.0.0.1:{{ garage_admin_port }}"
+admin_token = "{{ garage_admin_token }}"
+metrics_token = "{{ garage_metrics_token }}"

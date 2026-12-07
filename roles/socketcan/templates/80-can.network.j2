@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[Match]
+Name={{ socketcan_match }}
+
+[CAN]
+BitRate={{ socketcan_bitrate }}
+RestartSec={{ socketcan_restart_sec }}
+TripleSampling={{ 'yes' if socketcan_triple_sampling else 'no' }}
+
+[Link]
+# NetworkManager owns the other links; network-online must not wait for the CAN bus
+RequiredForOnline=no

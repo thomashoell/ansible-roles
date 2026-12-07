@@ -1,0 +1,42 @@
+---
+# Let's Encrypt via DNS-01 (Route53); the IAM user may only write _acme-challenge.<fqdn> TXT records
+- name: Write the Route53 credentials for certbot
+  ansible.builtin.copy:
+    dest: /etc/letsencrypt/route53-credentials.ini
+    mode: "0600"
+    content: |
+      [default]
+      aws_access_key_id = {{ garage_acme_access_key_id }}
+      aws_secret_access_key = {{ garage_acme_secret_access_key }}
+  no_log: true
+
+- name: Issue the certificate
+  ansible.builtin.command: >-
+    certbot certonly --non-interactive --agree-tos --register-unsafely-without-email
+    --dns-route53 -d {{ garage_fqdn }}
+    --deploy-hook "systemctl try-reload-or-restart nginx.service"
+  args:
+    creates: /etc/letsencrypt/live/{{ garage_fqdn }}/fullchain.pem
+  environment:
+    AWS_SHARED_CREDENTIALS_FILE: /etc/letsencrypt/route53-credentials.ini
+
+- name: Create the drop-in directory of the renewal service
+  ansible.builtin.file:
+    path: /etc/systemd/system/certbot-renew.service.d
+    state: directory
+    mode: "0755"
+
+- name: Pass the Route53 credentials to the renewal service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/certbot-renew.service.d/route53.conf
+    mode: "0644"
+    content: |
+      [Service]
+      Environment=AWS_SHARED_CREDENTIALS_FILE=/etc/letsencrypt/route53-credentials.ini
+
+- name: Enable the renewal timer
+  ansible.builtin.systemd_service:
+    name: certbot-renew.timer
+    enabled: true
+    state: started
+    daemon_reload: true

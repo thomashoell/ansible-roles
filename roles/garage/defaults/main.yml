@@ -1,0 +1,22 @@
+---
+garage_image: docker.io/dxflrs/garage:v2.3.0
+# Required, no default (meta/argument_specs.yml):
+#   garage_fqdn:         name of the TLS endpoint (certificate via DNS-01 with Route53), e.g. garage.example.com
+#   garage_backing_dir:  where the data lives, e.g. a directory on a RAID volume; bind-mounted to garage_dir so
+#                        that a dedicated volume can replace it later without touching the Garage config. The bind
+#                        mount waits for the mount point of its parent directory.
+#   garage_s3_sources, garage_admin_sources: networks (CIDR) allowed to reach S3 (443) and the admin API
+garage_dir: /srv/garage
+garage_region: garage
+garage_zone: default
+garage_capacity: 100G
+garage_metadata_snapshot_interval: 6h
+# Garage itself binds to 127.0.0.1 only; nginx terminates TLS
+garage_s3_port: 3900
+garage_rpc_port: 3901
+garage_admin_port: 3903
+garage_public_admin_port: 3943
+garage_firewall_zone: FedoraServer
+# Required secrets, no default:
+# garage_rpc_secret (64 hex characters), garage_admin_token, garage_metrics_token,
+# garage_acme_access_key_id, garage_acme_secret_access_key (IAM user for the DNS-01 challenge)

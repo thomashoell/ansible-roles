@@ -1,0 +1,7 @@
+---
+- name: Restart rpi_exporter
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: rpi_exporter
+    daemon_reload: true
+    state: restarted

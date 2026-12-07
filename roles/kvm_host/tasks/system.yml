@@ -1,0 +1,38 @@
+---
+- name: Hostname
+  ansible.builtin.hostname:
+    name: "{{ kvm_host_hostname }}"
+    use: systemd
+
+- name: Time zone
+  community.general.timezone:
+    name: "{{ kvm_host_timezone }}"
+
+- name: NTP server
+  ansible.builtin.lineinfile:
+    path: /etc/chrony.conf
+    regexp: "^(server|pool) "
+    line: "server {{ kvm_host_ntp_server }} iburst"
+  notify: Restart chronyd
+
+- name: Packages
+  ansible.builtin.dnf:
+    name: "{{ kvm_host_packages }}"
+    state: present
+
+- name: Read the kernel command line of the default kernel
+  ansible.builtin.command: grubby --info=DEFAULT
+  register: _kvm_host_grubby
+  changed_when: false
+  check_mode: false
+
+- name: Kernel arguments (all installed kernels)
+  ansible.builtin.command: grubby --update-kernel=ALL --args={{ item }}
+  loop: "{{ kvm_host_kernel_args }}"
+  when: item not in (_kvm_host_grubby.stdout | regex_search('args=\"([^\"]*)\"', '\\1') | first | default('')).split()
+  changed_when: true # takes effect after the next reboot
+
+- name: SELinux mode
+  ansible.posix.selinux:
+    policy: targeted
+    state: "{{ kvm_host_selinux_state }}"

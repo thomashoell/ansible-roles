@@ -1,0 +1,37 @@
+---
+- name: Can-utils installed
+  ansible.builtin.apt:
+    name: can-utils
+    state: present
+
+# Takes effect after a reboot – the handler only reminds: rebooting the heat pump monitor is a manual decision
+- name: Device tree overlays in config.txt
+  ansible.builtin.lineinfile:
+    path: "{{ socketcan_config_txt }}"
+    line: "{{ item }}"
+    state: present
+  loop: "{{ socketcan_overlays }}"
+  notify: Reboot needed
+
+- name: Link settings (systemd-networkd)
+  ansible.builtin.template:
+    src: 80-can.network.j2
+    dest: /etc/systemd/network/80-can.network
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload networkd
+
+- name: Systemd-networkd running
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: systemd-networkd
+    enabled: true
+    state: started
+
+# networkd only manages the CAN links (RequiredForOnline=no) – its wait-online unit fails on every boot,
+# NetworkManager-wait-online provides network-online.target
+- name: Systemd-networkd-wait-online disabled
+  ansible.builtin.systemd_service:
+    name: systemd-networkd-wait-online
+    enabled: false

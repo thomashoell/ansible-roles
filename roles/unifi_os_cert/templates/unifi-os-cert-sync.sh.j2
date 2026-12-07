@@ -1,0 +1,20 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Copies the certmonger certificate (+ IPA CA) into UniFi OS Server and restarts unifi-core (serves 11443).
+# Inside the rootless container, root = {{ unifi_os_cert_user }} on the host.
+set -eu
+dir={{ unifi_os_cert_core_config_dir }}
+crt={{ unifi_os_cert_file }}; key={{ unifi_os_cert_key }}; ca={{ unifi_os_cert_ca }}
+[ -s "$crt" ] && [ -s "$key" ] || { echo "certificate not issued yet"; exit 0; }
+tmp=$(mktemp)
+cat "$crt" "$ca" > "$tmp"
+if cmp -s "$tmp" "$dir/unifi-core.crt" && cmp -s "$key" "$dir/unifi-core.key"; then
+  rm -f "$tmp"; echo "unchanged"; exit 0
+fi
+install -o {{ unifi_os_cert_user }} -g {{ unifi_os_cert_user }} -m 0644 "$tmp" "$dir/unifi-core.crt"
+install -o {{ unifi_os_cert_user }} -g {{ unifi_os_cert_user }} -m 0600 "$key" "$dir/unifi-core.key"
+rm -f "$tmp"
+uid=$(id -u {{ unifi_os_cert_user }})
+runuser -u {{ unifi_os_cert_user }} -- env XDG_RUNTIME_DIR=/run/user/$uid \
+  podman exec {{ unifi_os_cert_container }} systemctl restart unifi-core
+echo "certificate installed, unifi-core restarted"

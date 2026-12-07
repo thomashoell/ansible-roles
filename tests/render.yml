@@ -1,0 +1,73 @@
+# CI job Build: the argument specs accept the defaults plus tests/vars.yml, and every template renders.
+# Runs against localhost without privileges – nothing is installed.
+#   ansible-playbook tests/render.yml
+- name: Argument specs and templates
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  # later files win: defaults first, test values last
+  vars_files:
+    - ../roles/freeipa_dns_tsig/defaults/main.yml
+    - ../roles/garage/defaults/main.yml
+    - ../roles/kvm_host/defaults/main.yml
+    - ../roles/rpi_exporter/defaults/main.yml
+    - ../roles/socketcan/defaults/main.yml
+    - ../roles/stiebel_exporter/defaults/main.yml
+    - ../roles/unifi_os_backup/defaults/main.yml
+    - ../roles/unifi_os_cert/defaults/main.yml
+    - ../roles/unifi_os_logs/defaults/main.yml
+    - vars.yml
+  vars:
+    render_roles: [freeipa_dns_tsig, garage, ipa_client_mkhomedir, kvm_host, rpi_exporter, socketcan, stiebel_exporter, unifi_os_backup, unifi_os_cert, unifi_os_logs]
+    render_dir: "{{ lookup('ansible.builtin.env', 'RUNNER_TEMP') | default('/tmp', true) }}/ansible-roles-render"
+    # variables without a default (required: true in the argument spec)
+    render_required:
+      freeipa_dns_tsig: [freeipa_dns_tsig_key_name, freeipa_dns_tsig_algorithm, freeipa_dns_tsig_secret]
+      garage: [garage_fqdn, garage_backing_dir, garage_s3_sources, garage_admin_sources, garage_rpc_secret, garage_admin_token,
+               garage_metrics_token, garage_acme_access_key_id, garage_acme_secret_access_key]
+      kvm_host: [kvm_host_hostname, kvm_host_ntp_server, kvm_host_bridge]
+      unifi_os_backup: [unifi_os_backup_api, unifi_os_backup_bucket, unifi_os_backup_region, unifi_os_backup_on_calendar,
+                        unifi_os_backup_access_key_id, unifi_os_backup_secret_access_key, unifi_os_backup_username,
+                        unifi_os_backup_password]
+      unifi_os_cert: [unifi_os_cert_fqdn]
+  tasks:
+    # the roles' own defaults must pass on their own (plus the required variables)
+    - name: Argument specs with the defaults only
+      ansible.builtin.validate_argument_spec:
+        argument_spec: >-
+          {{ (lookup('ansible.builtin.file', playbook_dir ~ '/../roles/' ~ item ~ '/meta/argument_specs.yml')
+              | from_yaml).argument_specs.main.options }}
+        provided_arguments: >-
+          {{ (lookup('ansible.builtin.file', playbook_dir ~ '/../roles/' ~ item ~ '/defaults/main.yml', errors='ignore')
+              | default('{}', true) | from_yaml | default({}, true))
+             | combine(dict(render_required[item] | default([])
+                            | zip(render_required[item] | default([]) | map('extract', vars)))) }}
+      loop: "{{ render_roles }}"
+
+    - name: Argument specs
+      ansible.builtin.validate_argument_spec:
+        argument_spec: >-
+          {{ (lookup('ansible.builtin.file', playbook_dir ~ '/../roles/' ~ item ~ '/meta/argument_specs.yml')
+              | from_yaml).argument_specs.main.options }}
+      loop: "{{ render_roles }}"
+
+    - name: Output directory
+      ansible.builtin.file:
+        path: "{{ render_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Templates of all roles
+      ansible.builtin.find:
+        paths: "{{ playbook_dir }}/../roles"
+        patterns: "*.j2"
+        recurse: true
+      register: render_templates
+
+    # role/file name as the target: several roles have templates with the same name
+    - name: Templates render
+      ansible.builtin.template:
+        src: "{{ item }}"
+        dest: "{{ render_dir }}/{{ item | regex_replace('^.*/roles/([^/]+)/.*/([^/]+)\\.j2$', '\\1_\\2') }}"
+        mode: "0644"
+      loop: "{{ render_templates.files | map(attribute='path') | sort }}"

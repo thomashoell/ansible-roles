@@ -1,0 +1,50 @@
+name: Release
+
+# On every push to main (i.e. every merged PR): CI, then semantic-release
+# (dreitier/shared-ci-components/semantic-release, config: release.config.cjs) as the release GitHub App
+# (repo variable RELEASE_APP_CLIENT_ID, secret RELEASE_APP_PRIVATE_KEY). The
+# Conventional Commits since the last tag decide the next version of the collection – version in galaxy.yml,
+# CHANGELOG.md, tag x.y.z, GitHub release. Consumers pin the tag in their requirements.yml; Renovate opens the
+# bump PR there.
+on:
+  push:
+    branches:
+      - main
+  # re-run a release attempt manually
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# never run two releases at the same time, and never cancel one halfway
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Version & GitHub release
+    needs: ci
+    runs-on: ubuntu-latest
+    # all writes use the GitHub App token (release bot), which may bypass the ruleset of main
+    permissions:
+      contents: read
+    steps:
+      - name: Run semantic-release
+        id: release
+        uses: dreitier/shared-ci-components/semantic-release@6f67ee127bb4c7bc5bf428b749f38903a9b0f7e5 # v1.5.1
+        with:
+          app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          echo "### Released version: ${VERSION:-nothing}" >> "$GITHUB_STEP_SUMMARY"

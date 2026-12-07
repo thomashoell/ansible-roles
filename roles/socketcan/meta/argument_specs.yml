@@ -1,0 +1,28 @@
+---
+argument_specs:
+  main:
+    short_description: SocketCAN interface via an MCP2515 SPI board on a Raspberry Pi
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      socketcan_config_txt:
+        description: Config txt (defaults/main.yml)
+        type: str
+      socketcan_overlays:
+        description: Overlays (defaults/main.yml)
+        type: list
+        elements: str
+      socketcan_match:
+        description: Match (defaults/main.yml)
+        type: str
+      socketcan_bitrate:
+        description: Bitrate (defaults/main.yml)
+        type: str
+      socketcan_restart_sec:
+        description: Restart sec (defaults/main.yml)
+        type: str
+      socketcan_triple_sampling:
+        description: Triple sampling (defaults/main.yml)
+        type: bool

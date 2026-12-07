@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Thomas Höll
+  description: Configuration of a hand-installed rpi_exporter on 64-bit Raspberry Pi OS
+  license: MIT
+  min_ansible_version: '2.16'
+  platforms:
+    - name: Debian
+      versions:
+        - all
+dependencies: []

@@ -1,0 +1,33 @@
+---
+- name: Check required secrets
+  ansible.builtin.assert:
+    that:
+      - garage_rpc_secret | length == 64
+      - garage_admin_token | length > 0
+      - garage_metrics_token | length > 0
+      - garage_acme_access_key_id | length > 0
+      - garage_acme_secret_access_key | length > 0
+    quiet: true
+  no_log: true
+
+- name: Install packages
+  ansible.builtin.dnf:
+    name:
+      - podman
+      - nginx
+      - certbot
+      - python3-certbot-dns-route53
+    state: present
+
+- name: Storage
+  ansible.builtin.import_tasks: storage.yml
+- name: Garage container
+  ansible.builtin.import_tasks: garage.yml
+- name: Cluster layout
+  ansible.builtin.import_tasks: layout.yml
+- name: TLS certificate
+  ansible.builtin.import_tasks: certificate.yml
+- name: Nginx TLS proxy
+  ansible.builtin.import_tasks: nginx.yml
+- name: Firewall
+  ansible.builtin.import_tasks: firewall.yml

@@ -1,0 +1,4 @@
+# Python tools of the CI (installed with pipx); updated by Renovate
+pre-commit==4.7.0
+# job Build: newest ansible-core; the oldest supported one is meta/runtime.yml (requires_ansible)
+ansible-core==2.22.1

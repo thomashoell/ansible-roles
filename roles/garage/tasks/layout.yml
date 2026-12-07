@@ -1,0 +1,28 @@
+---
+# One node, assigned once. Later capacity changes: garage layout assign + apply by hand (documented).
+- name: Read the cluster layout
+  ansible.builtin.command: podman exec garage /garage json-api GetClusterLayout
+  register: _garage_layout_raw
+  changed_when: false
+  check_mode: false
+
+- name: Read the node id
+  ansible.builtin.command: podman exec garage /garage node id -q
+  register: _garage_node_id
+  changed_when: false
+  check_mode: false
+
+- name: Assign and apply the initial layout
+  when: (_garage_layout_raw.stdout | from_json).roles | length == 0
+  block:
+    - name: Assign the node
+      ansible.builtin.command: >-
+        podman exec garage /garage layout assign
+        -z {{ garage_zone }} -c {{ garage_capacity }} {{ _garage_node_id.stdout.split('@')[0] }}
+      changed_when: true
+
+    - name: Apply the layout
+      ansible.builtin.command: >-
+        podman exec garage /garage layout apply
+        --version {{ ((_garage_layout_raw.stdout | from_json).version | int) + 1 }}
+      changed_when: true

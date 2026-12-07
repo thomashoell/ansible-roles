@@ -1,0 +1,54 @@
+---
+- name: Jq (API responses)
+  ansible.builtin.dnf:
+    name: jq
+    state: present
+
+- name: Directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - /var/lib/unifi-os-backup
+    - "{{ unifi_os_backup_local_dir }}"
+
+- name: S3 credentials (curl config, root only)
+  ansible.builtin.template:
+    src: credentials.j2
+    dest: /etc/unifi-os-backup.curlrc
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: UniFi login (root only)
+  ansible.builtin.copy:
+    content: "{{ {'username': unifi_os_backup_username, 'password': unifi_os_backup_password} | to_json }}\n"
+    dest: /etc/unifi-os-backup.login.json
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Backup script
+  ansible.builtin.template:
+    src: unifi-os-backup.sh.j2
+    dest: /usr/local/sbin/unifi-os-backup
+    mode: "0755"
+
+- name: Systemd service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop: [unifi-os-backup.service, unifi-os-backup.timer]
+  notify: Unifi-os-backup timer
+
+- name: Timer enabled
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: unifi-os-backup.timer
+    state: started
+    enabled: true
+    daemon_reload: true

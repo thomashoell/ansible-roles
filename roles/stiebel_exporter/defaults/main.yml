@@ -1,0 +1,13 @@
+---
+# stiebel_exporter (heat pump via CAN bus, https://github.com/thomashoell/stiebel_exporter) from its GitHub release
+# renovate: datasource=github-releases depName=thomashoell/stiebel_exporter
+stiebel_exporter_version: "3.8.0"
+stiebel_exporter_release_url: "https://github.com/thomashoell/stiebel_exporter/releases/download/{{ stiebel_exporter_version }}"
+stiebel_exporter_device: can0
+stiebel_exporter_listen: ":9000"
+# firewalld: the metrics/web UI port is opened only for these networks (CIDR). Empty = no firewall task – a local
+# scraper (Alloy) reaches it via localhost.
+stiebel_exporter_firewall_zone: public
+stiebel_exporter_firewall_sources: []
+# Additional flags, e.g. ["-test-metrics", "-test-interval", "10s"]
+stiebel_exporter_extra_args: []

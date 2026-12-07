@@ -1,0 +1,16 @@
+# CI job Build: the installed collection resolves its roles (ansible-playbook --syntax-check tests/syntax.yml)
+- name: Roles of the installed collection
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - thomashoell.homelab.freeipa_dns_tsig
+    - thomashoell.homelab.garage
+    - thomashoell.homelab.ipa_client_mkhomedir
+    - thomashoell.homelab.kvm_host
+    - thomashoell.homelab.rpi_exporter
+    - thomashoell.homelab.socketcan
+    - thomashoell.homelab.stiebel_exporter
+    - thomashoell.homelab.unifi_os_backup
+    - thomashoell.homelab.unifi_os_cert
+    - thomashoell.homelab.unifi_os_logs

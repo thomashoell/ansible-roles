@@ -1,0 +1,116 @@
+---
+# Release archive for the userland architecture (dpkg: a 64-bit Raspberry Pi OS is arm64 even on a Pi 3; armhf → armv7),
+# checksum from the release's checksums.txt (signed with Sigstore in CI, see the exporter's README).
+- name: Userland architecture
+  ansible.builtin.command: dpkg --print-architecture
+  register: _stiebel_exporter_dpkg_arch
+  changed_when: false
+  check_mode: false
+
+- name: Archive name
+  ansible.builtin.set_fact:
+    _stiebel_exporter_archive: >-
+      stiebel_exporter_{{ stiebel_exporter_version }}_linux_{{
+      {'arm64': 'arm64', 'armhf': 'armv7', 'amd64': 'amd64'}[_stiebel_exporter_dpkg_arch.stdout] }}
+
+- name: Release directory
+  ansible.builtin.file:
+    path: "/opt/stiebel_exporter/{{ stiebel_exporter_version }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Release archive
+  # check mode: the release directory above isn't created yet
+  ignore_errors: "{{ ansible_check_mode }}"
+  ansible.builtin.get_url:
+    url: "{{ stiebel_exporter_release_url }}/{{ _stiebel_exporter_archive }}.tar.gz"
+    checksum: "sha256:{{ stiebel_exporter_release_url }}/checksums.txt"
+    dest: "/opt/stiebel_exporter/{{ stiebel_exporter_version }}/{{ _stiebel_exporter_archive }}.tar.gz"
+    mode: "0644"
+
+- name: Unpack
+  ansible.builtin.unarchive:
+    src: "/opt/stiebel_exporter/{{ stiebel_exporter_version }}/{{ _stiebel_exporter_archive }}.tar.gz"
+    dest: "/opt/stiebel_exporter/{{ stiebel_exporter_version }}"
+    remote_src: true
+    creates: "/opt/stiebel_exporter/{{ stiebel_exporter_version }}/stiebel_exporter"
+  # in check mode the archive above isn't downloaded
+  when: not ansible_check_mode
+
+- name: Binary
+  ansible.builtin.copy:
+    src: "/opt/stiebel_exporter/{{ stiebel_exporter_version }}/stiebel_exporter"
+    dest: /usr/local/bin/stiebel_exporter
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0755"
+  when: not ansible_check_mode
+  notify: Restart stiebel_exporter
+
+# The unit of the release (hardening maintained in the exporter repository); flags via a drop-in
+- name: Systemd unit from the release
+  ansible.builtin.copy:
+    src: "/opt/stiebel_exporter/{{ stiebel_exporter_version }}/stiebel_exporter.service"
+    dest: /etc/systemd/system/stiebel_exporter.service
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  when: not ansible_check_mode
+  notify: Restart stiebel_exporter
+
+- name: Drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/stiebel_exporter.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Flags (drop-in)
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/stiebel_exporter.service.d/override.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart stiebel_exporter
+
+# Port of -listen (":9000" → 9000) for the networks in stiebel_exporter_firewall_sources (e.g. a reverse proxy in
+# front of the web UI, workstations)
+- name: Firewall – port from the internal networks
+  ansible.posix.firewalld:
+    zone: "{{ stiebel_exporter_firewall_zone }}"
+    rich_rule: >-
+      rule family="ipv4" source address="{{ item }}"
+      port port="{{ stiebel_exporter_listen | regex_replace('^.*:', '') }}" protocol="tcp" accept
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ stiebel_exporter_firewall_sources }}"
+
+- name: Stiebel_exporter running
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: stiebel_exporter
+    daemon_reload: true
+    enabled: true
+    state: started
+
+- name: Old releases
+  ansible.builtin.find:
+    paths: /opt/stiebel_exporter
+    file_type: directory
+    excludes: ["{{ stiebel_exporter_version }}"]
+  register: _stiebel_exporter_old
+
+- name: Old releases removed
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ _stiebel_exporter_old.files }}"
+  loop_control:
+    label: "{{ item.path }}"

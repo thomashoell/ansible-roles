@@ -1,0 +1,36 @@
+---
+# pam-auth-update profile "mkhomedir" (libpam-modules) → session optional pam_mkhomedir.so in common-session
+- name: Pam_mkhomedir active?
+  ansible.builtin.command: grep -q pam_mkhomedir.so /etc/pam.d/common-session
+  register: _ipa_client_mkhomedir_pam
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Pam-auth-update --enable mkhomedir
+  ansible.builtin.command: pam-auth-update --enable mkhomedir
+  when: _ipa_client_mkhomedir_pam.rc != 0
+  changed_when: true # only runs when the check above found pam_mkhomedir missing
+
+# ipa-client-install writes "services = nss, pam, ssh, sudo" to sssd.conf: the sssd monitor starts those responders
+# itself. Debian's sssd package also enables socket activation for them – the sockets can't bind next to the running
+# responders and stay "failed" (systemctl --failed; logins still work). One of the two has to go;
+# the IPA layout (monitor) stays.
+- name: SSSD responder sockets off (responders run from sssd.conf services)
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop:
+    - sssd-nss.socket
+    - sssd-pam.socket
+    - sssd-pam-priv.socket
+    - sssd-ssh.socket
+    - sssd-sudo.socket
+    - sssd-pac.socket
+    - sssd-autofs.socket
+  register: _ipa_client_mkhomedir_sssd_sockets
+  # older/newer sssd packages may not ship every socket unit
+  failed_when:
+    - _ipa_client_mkhomedir_sssd_sockets.msg is defined
+    - "'Could not find the requested service' not in _ipa_client_mkhomedir_sssd_sockets.msg"

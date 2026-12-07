@@ -1,0 +1,35 @@
+---
+- name: Service user may use vcgencmd (group video)
+  ansible.builtin.user:
+    name: "{{ rpi_exporter_user }}"
+    groups: video
+    append: true
+  notify: Restart rpi_exporter
+
+- name: Drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/rpi_exporter.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Vcgencmd path (drop-in)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rpi_exporter.service.d/vcgencmd.conf
+    content: |
+      # Managed by Ansible (role rpi_exporter)
+      [Service]
+      ExecStart=
+      ExecStart=/usr/local/bin/rpi_exporter --vcgencmd={{ rpi_exporter_vcgencmd }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rpi_exporter
+
+- name: Rpi_exporter running
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: rpi_exporter
+    enabled: true
+    state: started

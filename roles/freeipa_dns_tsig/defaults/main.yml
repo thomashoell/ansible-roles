@@ -1,0 +1,7 @@
+---
+# TSIG key for external-dns (RFC2136 updates/AXFR of internal zones) on a FreeIPA server. The update policy and the
+# allowed transfer clients of each zone are configured in IPA itself.
+freeipa_dns_tsig_key_file: /etc/named/external-dns.key
+freeipa_dns_tsig_ext_conf: /etc/named/ipa-ext.conf
+# Required secrets, no default:
+# freeipa_dns_tsig_key_name, freeipa_dns_tsig_algorithm, freeipa_dns_tsig_secret

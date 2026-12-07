@@ -1,0 +1,37 @@
+---
+- name: Create the config directory
+  ansible.builtin.file:
+    path: /etc/garage
+    state: directory
+    mode: "0700"
+
+- name: Write garage.toml
+  ansible.builtin.template:
+    src: garage.toml.j2
+    dest: /etc/garage/garage.toml
+    mode: "0600"
+    setype: container_file_t
+  no_log: true
+  notify: Restart garage
+
+- name: Write the Quadlet unit
+  ansible.builtin.template:
+    src: garage.container.j2
+    dest: /etc/containers/systemd/garage.container
+    mode: "0644"
+  notify: Restart garage
+
+- name: Start Garage
+  ansible.builtin.systemd_service:
+    name: garage.service
+    state: started
+    daemon_reload: true
+
+- name: Apply pending restarts before the layout check
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the admin API
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ garage_admin_port }}"
+    timeout: 120

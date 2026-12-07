@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Watch the certmonger certificate of the UniFi OS console
+
+[Path]
+PathChanged={{ unifi_os_cert_file }}
+
+[Install]
+WantedBy=multi-user.target

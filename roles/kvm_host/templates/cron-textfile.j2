@@ -1,0 +1,6 @@
+# Managed by Ansible (role kvm_host): node_exporter textfile collector (RAID, SMART)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+{% for c in kvm_host_textfile_collectors %}
+{{ c.schedule | default('* * * * *') }} root {{ c.command }} > {{ kvm_host_textfile_dir }}/{{ c.name }}.prom.tmp && mv {{ kvm_host_textfile_dir }}/{{ c.name }}.prom.tmp {{ kvm_host_textfile_dir }}/{{ c.name }}.prom
+{% endfor %}

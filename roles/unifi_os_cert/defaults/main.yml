@@ -1,0 +1,12 @@
+---
+# Host certificate for the UniFi OS Server console: issued and renewed by certmonger (FreeIPA CA), copied into the
+# container's data volume by a systemd path unit – not by a certmonger post-save command, which would run confined
+# (certmonger_t) and can't write into the uosserver home under SELinux.
+# Required, no default (meta/argument_specs.yml): unifi_os_cert_fqdn – the host's FQDN in IPA (host principal)
+unifi_os_cert_file: /etc/pki/tls/certs/unifi-os.crt
+unifi_os_cert_key: /etc/pki/tls/private/unifi-os.key
+unifi_os_cert_ca: /etc/ipa/ca.crt
+unifi_os_cert_user: uosserver
+unifi_os_cert_container: uosserver
+# /data/unifi-core/config inside the container (volume uosserver_data, rootless Podman of uosserver)
+unifi_os_cert_core_config_dir: /home/uosserver/.local/share/containers/storage/volumes/uosserver_data/_data/unifi-core/config

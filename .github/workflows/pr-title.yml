@@ -1,0 +1,14 @@
+name: PR title
+
+# PRs are squash-merged and the PR title becomes the commit message on main, which semantic-release
+# uses to determine the next version of the collection.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  pr-title:
+    uses: dreitier/shared-ci-components/.github/workflows/conventional-pr-title.yml@6f67ee127bb4c7bc5bf428b749f38903a9b0f7e5 # v1.5.1

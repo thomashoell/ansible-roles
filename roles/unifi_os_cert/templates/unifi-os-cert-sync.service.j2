@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Install the certmonger certificate into UniFi OS Server
+After=uosserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/unifi-os-cert-sync

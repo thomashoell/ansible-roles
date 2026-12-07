@@ -1,0 +1,39 @@
+---
+- name: Create the data directories
+  ansible.builtin.file:
+    path: "{{ garage_backing_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop: [meta, data]
+
+- name: Create the mount point
+  ansible.builtin.file:
+    path: "{{ garage_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Bind-mount the data directory to {{ garage_dir }}
+  ansible.posix.mount:
+    src: "{{ garage_backing_dir }}"
+    path: "{{ garage_dir }}"
+    fstype: none
+    opts: bind,x-systemd.requires-mounts-for={{ garage_backing_dir | dirname }}
+    state: mounted
+
+# Persistent label instead of :Z on the volumes (relabeling ~1 M objects on every start would be slow)
+- name: SELinux file context for the Garage data
+  community.general.sefcontext:
+    target: "{{ item }}(/.*)?"
+    setype: container_file_t
+    state: present
+  loop:
+    - "{{ garage_backing_dir }}"
+    - "{{ garage_dir }}"
+  register: _garage_sefcontext
+
+- name: Apply the SELinux file context
+  ansible.builtin.command: restorecon -R {{ garage_backing_dir }}
+  changed_when: true
+  when: _garage_sefcontext is changed # noqa: no-handler

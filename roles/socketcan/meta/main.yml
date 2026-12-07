@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Thomas Höll
+  description: SocketCAN interface via an MCP2515 SPI board on a Raspberry Pi
+  license: MIT
+  min_ansible_version: '2.16'
+  platforms:
+    - name: Debian
+      versions:
+        - all
+dependencies: []

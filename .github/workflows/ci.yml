@@ -1,0 +1,82 @@
+name: CI
+
+# Pull requests, weekly (new ansible-lint rules, ansible-core releases) and as the first stage of the release
+# workflow.
+on:
+  pull_request:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # the ansible-lint hook builds its environment with this Python (language_version in .pre-commit-config.yaml)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15'
+          # harmless once the runner images carry a final 3.15
+          allow-prereleases: true
+
+      # pre-commit version: .github/requirements-ci.txt (Renovate)
+      - name: Install pre-commit
+        run: pipx install "$(grep -E '^pre-commit==' .github/requirements-ci.txt)"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # no-commit-to-branch fails on main by design (release workflow) – it only guards local commits
+      - name: pre-commit
+        env:
+          SKIP: no-commit-to-branch
+        run: pre-commit run --all-files --show-diff-on-failure --color=always
+
+  # The collection builds and installs the way the consumers install it, its roles resolve, the argument specs
+  # accept the documented variables and every template renders. The roles themselves are not run: they need
+  # root, systemd and a package manager – they are tested with --check --diff from the consuming project.
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # ansible-core version: .github/requirements-ci.txt (Renovate). Own venv: the runner image ships ansible-core in
+      # a root-owned pipx venv that pipx can't replace
+      - name: Install ansible-core
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/ansible"
+          "${RUNNER_TEMP}/ansible/bin/pip" install --quiet "$(grep -E '^ansible-core==' .github/requirements-ci.txt)"
+          echo "${RUNNER_TEMP}/ansible/bin" >> "$GITHUB_PATH"
+
+      # own collections path: nothing preinstalled on the runner image satisfies a dependency
+      - name: Build and install the collection (with its dependencies)
+        run: |
+          export ANSIBLE_COLLECTIONS_PATH="${RUNNER_TEMP}/collections"
+          echo "ANSIBLE_COLLECTIONS_PATH=${ANSIBLE_COLLECTIONS_PATH}" >> "$GITHUB_ENV"
+          ansible-galaxy collection build --output-path "${RUNNER_TEMP}/build"
+          ansible-galaxy collection install "${RUNNER_TEMP}"/build/thomashoell-homelab-*.tar.gz
+          ansible-galaxy collection list
+
+      - name: Roles resolve
+        run: ansible-playbook --syntax-check tests/syntax.yml
+
+      - name: Argument specs and templates
+        run: ansible-playbook tests/render.yml

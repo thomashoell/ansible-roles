@@ -1,0 +1,39 @@
+# Local checks before each commit; the CI lint job runs the same hooks (pre-commit version:
+# .github/requirements-ci.txt). Setup once per clone: `pre-commit install`. All files: `pre-commit run -a`.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-json
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+      - id: detect-private-key
+      - id: detect-aws-credentials
+        args: [--allow-missing-credentials]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  # roles, argument specs, galaxy.yml, meta/runtime.yml (.ansible-lint, .yamllint)
+  - repo: https://github.com/ansible/ansible-lint
+    rev: v26.11.1
+    hooks:
+      - id: ansible-lint
+        # the hook's own default is python3.14; the workstation and the CI (ci.yml, setup-python) have 3.15
+        language_version: python3.15
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  - repo: https://github.com/renovatebot/pre-commit-hooks
+    rev: 45.12.1
+    hooks:
+      - id: renovate-config-validator
+        files: renovate.json

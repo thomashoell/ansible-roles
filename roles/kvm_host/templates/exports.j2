@@ -1,0 +1,4 @@
+# Managed by Ansible (role kvm_host)
+{% for e in kvm_host_nfs_exports %}
+{{ e.path }}	{{ e.clients }}
+{% endfor %}

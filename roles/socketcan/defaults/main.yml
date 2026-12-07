@@ -1,0 +1,12 @@
+---
+# SocketCAN interface via an MCP2515 SPI board (Raspberry Pi): device tree overlay in config.txt, link settings
+# with systemd-networkd (only the CAN links – Wi-Fi/Ethernet stay with NetworkManager).
+socketcan_config_txt: /boot/firmware/config.txt
+socketcan_overlays:
+  - dtparam=spi=on
+  - dtoverlay=mcp2515-can0,oscillator=16000000,interrupt=25
+  - dtoverlay=spi-bcm2835-overlay
+socketcan_match: can*
+socketcan_bitrate: 20K
+socketcan_restart_sec: 100ms
+socketcan_triple_sampling: true

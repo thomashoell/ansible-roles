@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Daily backup of the UniFi Network application
+
+[Timer]
+OnCalendar={{ unifi_os_backup_on_calendar }}
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

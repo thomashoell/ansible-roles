@@ -1,0 +1,11 @@
+# ansible-galaxy collection build
+*.tar.gz
+# ansible-lint / ansible-compat cache
+.ansible/
+.cache/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+node_modules/

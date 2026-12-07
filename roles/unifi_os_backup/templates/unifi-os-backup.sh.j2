@@ -1,0 +1,35 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# 1. creates a settings-only backup of the UniFi Network application via its API (cmd/backup)
+# 2. keeps it in {{ unifi_os_backup_local_dir }} (last {{ unifi_os_backup_local_keep }})
+# 3. uploads it to s3://{{ unifi_os_backup_bucket }}/{{ unifi_os_backup_prefix }} (SigV4 via curl, PutObject only)
+set -euo pipefail
+api={{ unifi_os_backup_api }}
+site={{ unifi_os_backup_site }}
+dir={{ unifi_os_backup_local_dir }}
+name=unifi-network_$(date +%Y%m%d_%H%M).unf
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+# Login (UniFi OS): session cookie + CSRF token for the POST
+curl -fsS -c "$tmp/jar" -D "$tmp/headers" -o /dev/null -H 'Content-Type: application/json' \
+  -d @/etc/unifi-os-backup.login.json "$api/api/auth/login"
+csrf=$(awk 'tolower($1) == "x-csrf-token:" {print $2}' "$tmp/headers" | tr -d '\r')
+
+# days: 0 = settings only (no statistics history) – small, and what a restore needs
+url=$(curl -fsS -b "$tmp/jar" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' \
+  -d '{"cmd":"backup","days":0}' "$api/proxy/network/api/s/$site/cmd/backup" | jq -r '.data[0].url')
+[ -n "$url" ] && [ "$url" != null ] || { echo "backup API returned no URL"; exit 1; }
+curl -fsS -b "$tmp/jar" -o "$dir/$name" "$api/proxy/network$url"
+size=$(stat -c %s "$dir/$name")
+[ "$size" -gt 0 ] || { echo "empty backup"; rm -f "$dir/$name"; exit 1; }
+
+sha=$(sha256sum "$dir/$name" | cut -d' ' -f1)
+curl -K /etc/unifi-os-backup.curlrc -fsS \
+  --aws-sigv4 "aws:amz:{{ unifi_os_backup_region }}:s3" \
+  -H "x-amz-content-sha256: $sha" -H 'Content-Type: application/octet-stream' \
+  --upload-file "$dir/$name" \
+  "https://{{ unifi_os_backup_bucket }}.s3.{{ unifi_os_backup_region }}.amazonaws.com/{{ unifi_os_backup_prefix }}$name"
+
+# Local copies: keep the newest few
+ls -1t "$dir"/unifi-network_*.unf | tail -n +$(({{ unifi_os_backup_local_keep }} + 1)) | xargs -r rm -f
+echo "backup $name ($size bytes) created and uploaded"

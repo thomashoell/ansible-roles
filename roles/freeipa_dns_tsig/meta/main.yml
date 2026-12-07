@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Thomas Höll
+  description: TSIG key and named include for external-dns updates on the FreeIPA server
+  license: MIT
+  min_ansible_version: '2.16'
+  platforms:
+    - name: EL
+      versions:
+        - all
+dependencies: []

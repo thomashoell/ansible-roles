@@ -1,0 +1,75 @@
+---
+# Base configuration of a KVM host (Fedora).
+# Required, no default (meta/argument_specs.yml):
+#   kvm_host_hostname:   FQDN of the host
+#   kvm_host_ntp_server: NTP server (replaces the server/pool lines of chrony.conf)
+#   kvm_host_bridge:     bridge for the VMs (NetworkManager), e.g.
+#     name: br0
+#     conn_name: bridge-br0
+#     port: eth0                       # physical port of the bridge
+#     port_conn_name: bridge-slave-eth0
+#     address: 192.0.2.11/24
+#     gateway: 192.0.2.1
+#     dns: [192.0.2.1]
+#     stp: true
+#     stp_priority: 32768              # the nmcli module's default would be 128
+kvm_host_timezone: Etc/UTC
+# Kernel command line additions (grubby, all installed kernels), e.g. mitigations=off
+kvm_host_kernel_args: []
+# Packages the host needs for its job – ensured present, nothing else is removed
+kvm_host_packages:
+  - qemu-system-x86
+  - libvirt-client
+  - libvirt-daemon-driver-qemu
+  - libvirt-daemon-driver-storage
+  - nfs-utils
+  - firewalld
+  - chrony
+  - cronie
+  - smartmontools
+  - ipmitool
+  - lm_sensors
+  - sysstat
+  - policycoreutils-python-utils
+  - NetworkManager
+kvm_host_services:
+  - libvirtd
+  - nfs-server
+  - chronyd
+  - firewalld
+  - crond
+  - smartd
+  - sysstat
+# firewalld: default zone of the host and what it allows (role garage adds its own rich rules)
+kvm_host_firewall_zone: FedoraServer
+kvm_host_firewall_services:
+  - ssh
+  - nfs
+  - dhcpv6-client
+# Extra ports, e.g. 9100/tcp for a node_exporter
+kvm_host_firewall_ports: []
+# Bind mounts (src → path, mounted after `requires`); each needs <src>/.bind-ready, see tasks/storage.yml
+kvm_host_bind_mounts: []
+# NFS exports (/etc/exports): list of {path, clients}, e.g. {path: /export/data, clients: "192.0.2.0/24(rw,async)"}
+kvm_host_nfs_exports: []
+kvm_host_selinux_state: enforcing
+# Users / SSH: root and the ansible user (sudo NOPASSWD) accept these keys (not exclusive)
+kvm_host_root_authorized_keys: []
+kvm_host_ansible_authorized_keys: []
+# RAID/SMART health and per-VM stats as node_exporter textfile collector files (files/textfile/).
+# schedule: cron time fields (default every minute). The MegaRAID queries (megacli, SMART through the controller)
+# stall the controller's I/O for a few seconds – latency-sensitive guests (etcd) notice it. They run every 15 min,
+# staggered so they never hit the controller at the same time.
+kvm_host_textfile_dir: /var/lib/prometheus/node-exporter
+kvm_host_textfile_collectors:
+  - name: megacli
+    command: /usr/local/bin/megacli-exporter.py
+    schedule: "3-59/15 * * * *"
+  - name: smartmon-bash
+    command: /usr/local/bin/smartmon-megaraid.sh
+    schedule: "13-59/15 * * * *"
+  # Per-VM block I/O and CPU from libvirt (virsh domstats – libvirt API, no controller access), every minute
+  - name: libvirt-domstats
+    command: /usr/local/bin/libvirt-domstats.sh
+# VMs that start with the host (virsh autostart). Only switches autostart on – VMs not in the list are left alone.
+kvm_host_autostart_vms: []

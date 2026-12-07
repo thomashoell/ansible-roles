@@ -1,0 +1,57 @@
+---
+- name: Certmonger
+  ansible.builtin.dnf:
+    name: certmonger
+    state: present
+
+- name: Certmonger running
+  ansible.builtin.systemd_service:
+    name: certmonger
+    state: started
+    enabled: true
+
+- name: Certificate tracked by certmonger?
+  ansible.builtin.command: getcert list -f {{ unifi_os_cert_file }}
+  register: _unifi_os_cert_getcert
+  changed_when: false
+  failed_when: false
+
+# Host principal of the enrolled VM; the IPA CA's default profile (caIPAserviceCert) – ~2 years, renewed
+# by certmonger 28 days before expiry
+- name: Request the host certificate from FreeIPA
+  when: _unifi_os_cert_getcert.rc != 0
+  changed_when: true # only runs when certmonger doesn't track the certificate yet
+  ansible.builtin.command: >-
+    ipa-getcert request -w
+    -f {{ unifi_os_cert_file }} -k {{ unifi_os_cert_key }}
+    -N CN={{ unifi_os_cert_fqdn }} -D {{ unifi_os_cert_fqdn }}
+    -K host/{{ unifi_os_cert_fqdn }}
+
+- name: Original (self-signed) console certificate kept once
+  ansible.builtin.command: cp -p {{ unifi_os_cert_core_config_dir }}/{{ item }} {{ unifi_os_cert_core_config_dir }}/{{ item }}.orig
+  args:
+    creates: "{{ unifi_os_cert_core_config_dir }}/{{ item }}.orig"
+  loop: [unifi-core.crt, unifi-core.key]
+
+- name: Copy script
+  ansible.builtin.template:
+    src: unifi-os-cert-sync.sh.j2
+    dest: /usr/local/sbin/unifi-os-cert-sync
+    mode: "0755"
+
+- name: Systemd units (copy on every renewal)
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    mode: "0644"
+  loop: [unifi-os-cert-sync.service, unifi-os-cert-sync.path]
+  notify: Unifi-os-cert-sync
+
+# In check mode the unit files above are not written, so systemd can't know the unit yet
+- name: Path unit enabled
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: unifi-os-cert-sync.path
+    state: started
+    enabled: true
+    daemon_reload: true
