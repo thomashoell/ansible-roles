@@ -1,7 +1,7 @@
 ---
 # stiebel_exporter (heat pump via CAN bus, https://github.com/thomashoell/stiebel_exporter) from its GitHub release
 # renovate: datasource=github-releases depName=thomashoell/stiebel_exporter
-stiebel_exporter_version: "3.8.0"
+stiebel_exporter_version: "3.10.0"
 stiebel_exporter_release_url: "https://github.com/thomashoell/stiebel_exporter/releases/download/{{ stiebel_exporter_version }}"
 stiebel_exporter_device: can0
 stiebel_exporter_listen: ":9000"
