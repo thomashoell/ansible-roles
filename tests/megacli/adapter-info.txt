@@ -1,0 +1,167 @@
+Adapter #0
+
+==============================================================================
+                    Versions
+                ================
+Product Name    : PERC H710 Mini
+Serial No       : 0000000000000000
+FW Package Build: 21.3.5-0002
+
+                    Mfg. Data
+                ================
+Mfg. Date       : 01/01/15
+Rework Date     : 00/00/00
+Revision No     : A00
+Battery FRU     : N/A
+
+                Image Versions in Flash:
+                ================
+BIOS Version       : 5.42.00.1_4.12.05.00_0x05290000
+Ctrl-R Version     : 4.04-0003
+Preboot CLI Version: 05.00-03:#%00008
+FW Version         : 3.130.05-2793
+NVDATA Version     : 2.1108.03-0095
+Boot Block Version : 2.03.00.00-0004
+
+                Pending Images in Flash
+                ================
+None
+
+                PCI Info
+                ================
+Controller Id   : 0000
+Vendor Id       : 1000
+Device Id       : 005b
+SubVendorId     : 1028
+SubDeviceId     : 1f34
+
+Host Interface  : PCIE
+
+ChipRevision    : D1
+
+Link Speed     : 0
+Number of Frontend Port: 0
+Device Interface  : PCIE
+
+Number of Backend Port: 8
+Port  :  Address
+0        500056b3f8d1a2ff
+1        0000000000000000
+
+                HW Configuration
+                ================
+SAS Address      : 5b8ca3a0f2a1b200
+BBU              : Present
+Alarm            : Absent
+NVRAM            : Present
+Serial Debugger  : Present
+Memory           : Present
+Flash            : Present
+Memory Size      : 512MB
+TPM              : Absent
+On board Expander: Absent
+Upgrade Key      : Absent
+Temperature sensor for ROC    : Present
+Temperature sensor for controller    : Absent
+
+ROC temperature : 62  degree Celcius
+
+                Settings
+                ================
+Current Time                     : 10:15:00 12/7, 2026
+Predictive Fail Poll Interval    : 300sec
+Interrupt Throttle Active Count  : 16
+Interrupt Throttle Completion    : 50us
+Rebuild Rate                     : 30%
+PR Rate                          : 30%
+BGI Rate                         : 30%
+Check Consistency Rate           : 30%
+Reconstruction Rate              : 30%
+Cache Flush Interval             : 4s
+Max Drives to Spinup at One Time : 4
+Delay Among Spinup Groups        : 12s
+Physical Drive Coercion Mode     : 128MB
+Cluster Mode                     : Disabled
+Alarm                            : Disabled
+Auto Rebuild                     : Enabled
+Battery Warning                  : Enabled
+Ecc Bucket Size                  : 255
+Ecc Bucket Leak Rate             : 240 Minutes
+Restore HotSpare on Insertion    : Disabled
+Expose Enclosure Devices         : Disabled
+Maintain PD Fail History         : Disabled
+Host Request Reordering          : Enabled
+Auto Detect BackPlane Enabled    : SGPIO/i2c SEP
+Load Balance Mode                : Auto
+Use FDE Only                     : Yes
+Security Key Assigned            : No
+Security Key Failed              : No
+Security Key Not Backedup        : No
+Default LD PowerSave Policy      : Controller Defined
+Maximum number of direct attached drives to spin up in 1 min : 20
+Auto Enhanced Import             : No
+Any Offline VD Cache Preserved   : No
+Allow Boot with Preserved Cache  : No
+Disable Online Controller Reset  : No
+PFK in NVRAM                     : No
+Use disk activity for locate     : No
+POST delay 			 : 90 seconds
+BIOS Error Handling              : Pause on Errors
+Current Boot Mode 		 :Normal
+                Capabilities
+                ================
+RAID Level Supported             : RAID0, RAID1, RAID5, RAID6, RAID00, RAID10, RAID50, RAID60, PRL 11, PRL 11 with spanning, SRL 3 supported, PRL11-RLQ0 DDF layout with no span, PRL11-RLQ0 DDF layout with span
+Supported Drives                 : SAS, SATA
+
+Allowed Mixing:
+
+Mix in Enclosure Allowed
+
+                Status
+                ================
+ECC Bucket Count                 : 0
+
+                Limitations
+                ================
+Max Arms Per VD          : 32
+Max Spans Per VD         : 8
+Max Arrays               : 128
+Max Number of VDs        : 64
+Max Parallel Commands    : 1008
+Max SGE Count            : 60
+Max Data Transfer Size   : 8192 sectors
+Max Strips PerIO         : 42
+Max LD per array         : 16
+Min Strip Size           : 64 KB
+Max Strip Size           : 1.0 MB
+Max Configurable CacheCade Size: 0 GB
+Current Size of CacheCade      : 0 GB
+Current Size of FW Cache       : 351 MB
+
+                Device Present
+                ================
+Virtual Drives    : 2
+  Degraded        : 0
+  Offline         : 0
+Physical Devices  : 5
+  Disks           : 4
+  Critical Disks  : 0
+  Failed Disks    : 0
+
+                Supported Adapter Operations
+                ================
+Rebuild Rate                    : Yes
+CC Rate                         : Yes
+BGI Rate                        : Yes
+
+                Error Counters
+                ================
+Memory Correctable Errors   : 0
+Memory Uncorrectable Errors : 0
+
+                Cluster Information
+                ================
+Cluster Permitted     : No
+Cluster Active        : No
+
+Exit Code: 0x00

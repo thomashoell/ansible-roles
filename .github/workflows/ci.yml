@@ -80,3 +80,11 @@ jobs:
 
       - name: Argument specs and templates
         run: ansible-playbook tests/render.yml
+
+      # kvm_host's MegaRAID collector against saved (synthetic) MegaCli output – the metrics must not change
+      # unnoticed: regenerate tests/megacli/expected.prom deliberately when they do
+      - name: MegaCli collector
+        run: |
+          python3 roles/kvm_host/files/textfile/megacli-exporter.py \
+            --adapter-info tests/megacli/adapter-info.txt --pd-list tests/megacli/pd-list.txt \
+            | diff -u tests/megacli/expected.prom -

@@ -1,0 +1,118 @@
+# HELP megacli_controller Controller information (value 1, the information is in the labels)
+# TYPE megacli_controller gauge
+megacli_controller{adapter="0", product_name="PERC H710 Mini"} 1
+megacli_controller{adapter="0", package_build="21.3.5-0002"} 1
+megacli_controller{adapter="0", bios_version="5.42.00.1_4.12.05.00_0x05290000"} 1
+megacli_controller{adapter="0", firmware_version="3.130.05-2793"} 1
+# HELP megacli_controller_temperature_celsius ROC temperature
+# TYPE megacli_controller_temperature_celsius gauge
+megacli_controller_temperature_celsius{adapter="0", type="ROC temperature"} 62
+# HELP megacli_memory_size_bytes Controller memory
+# TYPE megacli_memory_size_bytes gauge
+megacli_memory_size_bytes{adapter="0", type="Total memory"} 536870912
+megacli_memory_size_bytes{adapter="0", type="Write cache"} 368050176
+# HELP megacli_drives Number of virtual and physical drives by state
+# TYPE megacli_drives gauge
+megacli_drives{adapter="0", state="Total", type="virtual"} 2
+megacli_drives{adapter="0", state="Degraded", type="virtual"} 0
+megacli_drives{adapter="0", state="Offline", type="virtual"} 0
+megacli_drives{adapter="0", state="PhysicalTotal", type="physical"} 5
+megacli_drives{adapter="0", state="DisksTotal", type="physical"} 4
+megacli_drives{adapter="0", state="Critical", type="physical"} 0
+megacli_drives{adapter="0", state="Failed", type="physical"} 0
+# HELP megacli_memory_errors Controller memory errors
+# TYPE megacli_memory_errors gauge
+megacli_memory_errors{adapter="0", type="correctable"} 0
+megacli_memory_errors{adapter="0", type="uncorrectable"} 0
+# HELP megacli_pd_info Physical drive details (type label: what the value is)
+# TYPE megacli_pd_info gauge
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="disk_group"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="span"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="arm"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="device_id"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="wwn"} 5764824129707306752
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="sequence_number"} 2
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="size_raw"} 2000011650925
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="size_non_coerced"} 1998912139297
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="size_coerced"} 1998912139297
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="state"} 255
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="port"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="path"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="ekm_attention_needed"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="0", type="smart_alert"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="disk_group"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="span"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="arm"} 1
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="device_id"} 1
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="wwn"} 5764824129707306753
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="sequence_number"} 2
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="size_raw"} 2000011650925
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="size_non_coerced"} 1998912139297
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="size_coerced"} 1998912139297
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="state"} 255
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="port"} 1
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="path"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="ekm_attention_needed"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="1", type="smart_alert"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="disk_group"} 1
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="span"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="arm"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="device_id"} 2
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="wwn"} 5764824129707306754
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="sequence_number"} 2
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="size_raw"} 2000011650925
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="size_non_coerced"} 1998912139297
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="size_coerced"} 1998912139297
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="state"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="port"} 2
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="path"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="ekm_attention_needed"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="2", type="smart_alert"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="disk_group"} 1
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="span"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="arm"} 1
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="device_id"} 3
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="wwn"} 5764824129707306755
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="sequence_number"} 2
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="size_raw"} 2000011650925
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="size_non_coerced"} 1998912139297
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="size_coerced"} 1998912139297
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="state"} 255
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="port"} 3
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="path"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="ekm_attention_needed"} 0
+megacli_pd_info{adapter="0", enclosure="32", slot="3", type="smart_alert"} 1
+# HELP megacli_pd_temperature Physical drive temperature (type celsius or fahrenheit, the latter as type barbarians)
+# TYPE megacli_pd_temperature gauge
+megacli_pd_temperature{adapter="0", enclosure="32", slot="0", type="celsius"} 30
+megacli_pd_temperature{adapter="0", enclosure="32", slot="0", type="barbarians"} 80.60
+megacli_pd_temperature{adapter="0", enclosure="32", slot="1", type="celsius"} 31
+megacli_pd_temperature{adapter="0", enclosure="32", slot="1", type="barbarians"} 81.60
+megacli_pd_temperature{adapter="0", enclosure="32", slot="2", type="celsius"} 32
+megacli_pd_temperature{adapter="0", enclosure="32", slot="2", type="barbarians"} 82.60
+megacli_pd_temperature{adapter="0", enclosure="32", slot="3", type="celsius"} 33
+megacli_pd_temperature{adapter="0", enclosure="32", slot="3", type="barbarians"} 83.60
+# HELP megacli_pd_errors Physical drive error counters
+# TYPE megacli_pd_errors gauge
+megacli_pd_errors{adapter="0", enclosure="32", slot="0", type="media"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="0", type="other"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="0", type="predictive"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="1", type="media"} 3
+megacli_pd_errors{adapter="0", enclosure="32", slot="1", type="other"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="1", type="predictive"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="2", type="media"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="2", type="other"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="2", type="predictive"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="3", type="media"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="3", type="other"} 0
+megacli_pd_errors{adapter="0", enclosure="32", slot="3", type="predictive"} 0
+# HELP megacli_pd_speed_bits Physical drive and link speed
+# TYPE megacli_pd_speed_bits gauge
+megacli_pd_speed_bits{adapter="0", enclosure="32", slot="0", type="drive"} 6442450944
+megacli_pd_speed_bits{adapter="0", enclosure="32", slot="0", type="link"} 6442450944
+megacli_pd_speed_bits{adapter="0", enclosure="32", slot="1", type="drive"} 6442450944
+megacli_pd_speed_bits{adapter="0", enclosure="32", slot="1", type="link"} 6442450944
+megacli_pd_speed_bits{adapter="0", enclosure="32", slot="2", type="drive"} 6442450944
+megacli_pd_speed_bits{adapter="0", enclosure="32", slot="2", type="link"} 6442450944
+megacli_pd_speed_bits{adapter="0", enclosure="32", slot="3", type="drive"} 6442450944
+megacli_pd_speed_bits{adapter="0", enclosure="32", slot="3", type="link"} 6442450944
