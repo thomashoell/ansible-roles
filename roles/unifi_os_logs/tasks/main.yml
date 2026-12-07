@@ -15,6 +15,10 @@
 
 # Recursive rX on the existing files, default ACL for files created later (rotation). A file created with
 # mode 0600 still masks the default entry – none of the selected logs are.
+# no_mask: new files inherit the default entry r-x (X = x on the directory) with the mask of their create mode (r--).
+# A recalculated mask would see that x, widen the mask to r-x (x for the group and the reader on log files) and
+# report every file created since the last run as changed. Without recalculation the existing entry is left
+# alone; the reader's effective r comes from the create mode.
 - name: Read on the log directories
   ansible.posix.acl:
     path: "{{ item }}"
@@ -22,6 +26,7 @@
     etype: user
     permissions: rX
     recursive: true
+    recalculate_mask: no_mask
     state: present
   loop: "{{ unifi_os_logs_dirs }}"
 
