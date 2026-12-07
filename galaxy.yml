@@ -3,7 +3,7 @@
 namespace: thomashoell
 name: homelab
 # written by the release workflow (release.config.cjs) – the git tag is the same version
-version: 2.1.0
+version: 2.1.1
 readme: README.md
 authors:
   - Thomas Höll
