@@ -4,6 +4,7 @@
   connection: local
   gather_facts: false
   roles:
+    - thomashoell.homelab.freeipa_backup
     - thomashoell.homelab.freeipa_dns_tsig
     - thomashoell.homelab.garage
     - thomashoell.homelab.ipa_client_mkhomedir

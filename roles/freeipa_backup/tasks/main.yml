@@ -1,0 +1,61 @@
+---
+- name: Packages (encryption, upload)
+  ansible.builtin.dnf:
+    name:
+      - gnupg2
+      - curl
+    state: present
+
+- name: Directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - /etc/freeipa-backup
+    - /var/lib/freeipa-backup
+
+- name: S3 credentials (curl config, root only)
+  ansible.builtin.template:
+    src: credentials.j2
+    dest: /etc/freeipa-backup/curlrc
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: GPG public key of the recipient
+  ansible.builtin.copy:
+    content: "{{ freeipa_backup_gpg_public_key | trim }}\n"
+    dest: /etc/freeipa-backup/recipient.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Backup script
+  ansible.builtin.template:
+    src: freeipa-backup.sh.j2
+    dest: /usr/local/sbin/freeipa-backup
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Systemd service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [freeipa-backup.service, freeipa-backup.timer]
+  notify: Freeipa-backup timer
+
+- name: Timer enabled
+  when: not ansible_check_mode
+  ansible.builtin.systemd_service:
+    name: freeipa-backup.timer
+    state: started
+    enabled: true
+    daemon_reload: true

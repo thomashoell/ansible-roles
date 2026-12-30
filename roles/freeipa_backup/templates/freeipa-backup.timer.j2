@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Regular full FreeIPA backup
+
+[Timer]
+OnCalendar={{ freeipa_backup_on_calendar }}
+# No Persistent=true: a missed run would stop the IPA services at an arbitrary time after a boot
+
+[Install]
+WantedBy=timers.target

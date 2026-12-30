@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Full FreeIPA backup, encrypted and uploaded to S3
+Wants=network-online.target
+After=network-online.target ipa.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/freeipa-backup

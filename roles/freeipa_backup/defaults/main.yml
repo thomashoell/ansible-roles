@@ -1,0 +1,20 @@
+---
+# Off-box backup of a FreeIPA server: a timer runs a full ipa-backup, encrypts the archive for a GPG public key
+# and uploads it to S3 with curl's SigV4 (no AWS CLI needed). The archive holds the Kerberos master key and the CA's
+# private keys, so it never leaves the host unencrypted; the private GPG key doesn't belong on the server.
+# The S3 key needs PutObject under freeipa_backup_prefix only; retention is the bucket's lifecycle rule.
+#
+# A full backup stops all IPA services (DNS, Kerberos, LDAP, CA) while the databases and files are copied; they are
+# started again before the archive is compressed. Pick a time at which that doesn't hurt.
+#
+# Required, no default (meta/argument_specs.yml):
+#   freeipa_backup_bucket:         S3 bucket
+#   freeipa_backup_region:         its region, e.g. eu-central-1
+#   freeipa_backup_on_calendar:    systemd OnCalendar of the backup run, e.g. "*-*-* 01:30:00"
+#   freeipa_backup_gpg_public_key: ASCII-armored GPG public key the archives are encrypted for
+#   freeipa_backup_access_key_id, freeipa_backup_secret_access_key: S3 key
+freeipa_backup_prefix: freeipa-backup/
+# Backups made by the timer that stay (unencrypted, root only) in /var/lib/ipa/backup; others are never deleted
+freeipa_backup_local_keep: 2
+# ipa-backup is killed after this time and the IPA services are started again
+freeipa_backup_timeout: 15m
