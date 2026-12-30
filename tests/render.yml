@@ -7,6 +7,7 @@
   gather_facts: false
   # later files win: defaults first, test values last
   vars_files:
+    - ../roles/freeipa_backup/defaults/main.yml
     - ../roles/freeipa_dns_tsig/defaults/main.yml
     - ../roles/garage/defaults/main.yml
     - ../roles/kvm_host/defaults/main.yml
@@ -18,10 +19,12 @@
     - ../roles/unifi_os_logs/defaults/main.yml
     - vars.yml
   vars:
-    render_roles: [freeipa_dns_tsig, garage, ipa_client_mkhomedir, kvm_host, rpi_exporter, socketcan, stiebel_exporter, unifi_os_backup, unifi_os_cert, unifi_os_logs]
+    render_roles: [freeipa_backup, freeipa_dns_tsig, garage, ipa_client_mkhomedir, kvm_host, rpi_exporter, socketcan, stiebel_exporter, unifi_os_backup, unifi_os_cert, unifi_os_logs]
     render_dir: "{{ lookup('ansible.builtin.env', 'RUNNER_TEMP') | default('/tmp', true) }}/ansible-roles-render"
     # variables without a default (required: true in the argument spec)
     render_required:
+      freeipa_backup: [freeipa_backup_bucket, freeipa_backup_region, freeipa_backup_on_calendar, freeipa_backup_gpg_public_key,
+                       freeipa_backup_access_key_id, freeipa_backup_secret_access_key]
       freeipa_dns_tsig: [freeipa_dns_tsig_key_name, freeipa_dns_tsig_algorithm, freeipa_dns_tsig_secret]
       garage: [garage_fqdn, garage_backing_dir, garage_s3_sources, garage_admin_sources, garage_rpc_secret, garage_admin_token,
                garage_metrics_token, garage_acme_access_key_id, garage_acme_secret_access_key]

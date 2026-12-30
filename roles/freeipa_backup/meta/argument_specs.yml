@@ -1,0 +1,42 @@
+---
+argument_specs:
+  main:
+    short_description: Encrypted off-box backup of a FreeIPA server to S3
+    description:
+      - 'Variables and defaults: defaults/main.yml.'
+    author:
+      - Thomas Höll
+    options:
+      freeipa_backup_bucket:
+        description: S3 bucket.
+        type: str
+        required: true
+      freeipa_backup_region:
+        description: Region of the bucket.
+        type: str
+        required: true
+      freeipa_backup_prefix:
+        description: Prefix (defaults/main.yml)
+        type: str
+      freeipa_backup_on_calendar:
+        description: systemd OnCalendar of the backup run.
+        type: str
+        required: true
+      freeipa_backup_gpg_public_key:
+        description: ASCII-armored GPG public key the archives are encrypted for.
+        type: str
+        required: true
+      freeipa_backup_local_keep:
+        description: Local keep (defaults/main.yml)
+        type: int
+      freeipa_backup_timeout:
+        description: Timeout (defaults/main.yml)
+        type: str
+      freeipa_backup_access_key_id:
+        description: S3 access key ID.
+        type: str
+        required: true
+      freeipa_backup_secret_access_key:
+        description: S3 secret access key.
+        type: str
+        required: true

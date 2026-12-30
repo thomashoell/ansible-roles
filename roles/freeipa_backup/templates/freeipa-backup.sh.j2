@@ -1,0 +1,75 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# 1. full ipa-backup to /var/lib/ipa/backup/ipa-full-<timestamp>/ (stops the IPA services for the copy)
+# 2. encrypts ipa-full.tar for the GPG key in /etc/freeipa-backup/recipient.asc
+# 3. uploads ipa-full.tar.gpg and header to s3://{{ freeipa_backup_bucket }}/{{ freeipa_backup_prefix }}<timestamp>/
+# 4. keeps the last {{ freeipa_backup_local_keep }} local backups made by this script
+set -euo pipefail
+backups=/var/lib/ipa/backup
+state=/var/lib/freeipa-backup
+conf=/etc/freeipa-backup
+url="https://{{ freeipa_backup_bucket }}.s3.{{ freeipa_backup_region }}.amazonaws.com/{{ freeipa_backup_prefix }}"
+
+exec 9> "$state/lock"
+flock -n 9 || { echo "another backup is running"; exit 1; }
+
+# not /tmp: that is a tmpfs, the archive may not fit
+tmp=$(mktemp -d "$state/tmp.XXXXXX")
+restart=0
+cleanup() {
+  rc=$?
+  trap - EXIT
+  # ipa-backup leaves the services stopped if it fails halfway
+  if [ "$restart" = 1 ]; then
+    echo "ipa-backup did not finish - starting the IPA services"
+    ipactl start || echo "ipactl start failed"
+  fi
+  rm -rf "$tmp"
+  exit "$rc"
+}
+trap cleanup EXIT
+trap 'exit 143' TERM INT
+
+# Everything that can fail without touching IPA comes first: unusable key → no downtime
+encrypt() {
+  gpg --batch --yes --quiet --homedir "$tmp" --trust-model always --compress-algo none \
+    --recipient-file "$conf/recipient.asc" --output "$2" --encrypt "$1"
+}
+echo test > "$tmp/probe"
+encrypt "$tmp/probe" "$tmp/probe.gpg"
+
+touch "$tmp/start"
+restart=1
+timeout --kill-after=1m {{ freeipa_backup_timeout }} ipa-backup
+restart=0
+
+dir=$(find "$backups" -mindepth 1 -maxdepth 1 -type d -name 'ipa-full-*' -newer "$tmp/start" | sort | tail -n 1)
+[ -n "$dir" ] || { echo "ipa-backup created no directory in $backups"; exit 1; }
+[ -s "$dir/ipa-full.tar" ] && [ -s "$dir/header" ] || { echo "$dir is incomplete"; exit 1; }
+echo "$dir" >> "$state/local"
+name=$(basename "$dir")
+name=${name#ipa-full-}
+
+upload() {
+  local sha
+  sha=$(sha256sum "$1" | cut -d' ' -f1)
+  # retries: named and the network may need a moment after the restart of the services
+  curl -K "$conf/curlrc" -fsS -o /dev/null --retry 5 --retry-delay 10 --retry-all-errors \
+    --aws-sigv4 "aws:amz:{{ freeipa_backup_region }}:s3" \
+    -H "x-amz-content-sha256: $sha" -H 'Content-Type: application/octet-stream' \
+    --upload-file "$1" "$url$name/$2"
+}
+encrypt "$dir/ipa-full.tar" "$tmp/ipa-full.tar.gpg"
+# header last: it marks a complete upload
+upload "$tmp/ipa-full.tar.gpg" ipa-full.tar.gpg
+upload "$dir/header" header
+
+# Local copies: keep the newest few of the ones listed in $state/local, never touch backups made by hand
+head -n -{{ freeipa_backup_local_keep }} "$state/local" | while read -r old; do
+  case "$old" in
+    "$backups"/ipa-full-*) rm -rf -- "$old" ;;
+  esac
+done
+tail -n {{ freeipa_backup_local_keep }} "$state/local" > "$tmp/local"
+cat "$tmp/local" > "$state/local"
+echo "backup $name ($(stat -c %s "$tmp/ipa-full.tar.gpg") bytes, encrypted) created and uploaded"

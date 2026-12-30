@@ -9,6 +9,7 @@ schedules) is a role variable: inventories, playbooks and secrets stay in the co
 
 | Role | What | Hosts |
 | --- | --- | --- |
+| [`freeipa_backup`](roles/freeipa_backup) | Regular full FreeIPA backup, encrypted and uploaded to S3 | EL, Fedora |
 | [`freeipa_dns_tsig`](roles/freeipa_dns_tsig) | TSIG key and named include for external-dns updates on the FreeIPA server | EL |
 | [`garage`](roles/garage) | Garage S3 object store (Podman quadlet) behind nginx with TLS on the KVM host | Fedora |
 | [`ipa_client_mkhomedir`](roles/ipa_client_mkhomedir) | Home directories for IPA users on first login | Debian, EL, Fedora |
